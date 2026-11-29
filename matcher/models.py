@@ -1,9 +1,13 @@
 """The basic records the matcher works with, and how to load them.
 
-An Opportunity holds only what the organisation's record says. Anything we
-work out from it, such as activity tags, is kept separately so the two are
-never confused. Volunteer details are loaded on their own, because on a real
-platform personal data and organisation data would be stored apart.
+Three kinds of data are kept apart, in separate files, loaded separately:
+
+    data/opportunities.json            what each organisation's record says
+    cases/*.json                       what a volunteer says about themselves
+    data/restricted/verifications.json coordinator-only checks (see restricted.py)
+
+An Opportunity holds only what its record says. Anything we work out from it,
+such as activity tags, is kept elsewhere so the two are never confused.
 """
 
 from __future__ import annotations
@@ -58,30 +62,19 @@ class Preference:
 
 
 @dataclass
-class Credential:
-    """A check such as a safeguarding clearance.
-
-    Holding a clearance is not enough on its own. It has to be verified for the
-    specific role, because a clearance that covers one kind of work may not
-    cover another. On a real platform the verified_for list would come from the
-    coordinator's restricted records, not from the volunteer's own profile.
-    """
-    held: str = "unknown"  # "yes", "no" or "unknown"
-    verified_for: list[str] = field(default_factory=list)  # ids of roles a coordinator has checked it for
-
-
-@dataclass
 class Volunteer:
+    """What a volunteer says about themselves. Nothing in here has been checked by anyone."""
     name: str
     days: list[str]
     times: list[str]
     online_ok: bool
     in_person_ok: bool
     max_travel_miles: Optional[float]
-    credentials: dict[str, Credential]  # e.g. {"safeguarding_clearance": Credential(held="yes")}
+    credentials: dict[str, str]  # whether they say they hold each one: {"safeguarding_clearance": "yes"}
     preferences: list[Preference]
     statement: str = ""          # what the volunteer said, kept for reference
     notes: list[str] = field(default_factory=list)  # how the statement became these fields
+    id: str = ""  # links the volunteer to coordinator records, without copying those records in
 
 
 @dataclass
@@ -127,10 +120,12 @@ def volunteer_from_dict(data: dict) -> Volunteer:
 
     credentials = {}
     for name, item in data.get("credentials", {}).items():
-        credentials[name] = Credential(
-            held=item.get("held", "unknown"),
-            verified_for=list(item.get("verified_for", [])),
-        )
+        if isinstance(item, dict) and item.get("verified_for"):
+            raise InputError([
+                f"The volunteer's own details say their {name.replace('_', ' ')} is verified. Verification "
+                f"can only come from coordinator records (data/restricted/verifications.json)."
+            ])
+        credentials[name] = item.get("held", "unknown") if isinstance(item, dict) else item
 
     return Volunteer(
         name=data.get("name", "Volunteer"),
@@ -143,6 +138,7 @@ def volunteer_from_dict(data: dict) -> Volunteer:
         preferences=preferences,
         statement=data.get("statement", ""),
         notes=[note_text(note) for note in data.get("notes", [])],
+        id=str(data.get("id", "")),
     )
 
 

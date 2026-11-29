@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from interface.terminal import format_changes, format_comparison, format_result
-from matcher import ConceptMap, InputError, load_opportunities, load_volunteer, match
+from matcher import ConceptMap, InputError, load_opportunities, load_verifications, load_volunteer, match
 from matcher.baselines import compare_with_simple_search
 
 HERE = Path(__file__).resolve().parent
@@ -27,10 +27,12 @@ def main():
     try:
         opportunities = load_opportunities(HERE / "data" / "opportunities.json")
         concept_map = ConceptMap.from_file(HERE / "data" / "concepts.json")
+        # Coordinator-only records, loaded on their own and never written into a volunteer's file.
+        verifications = load_verifications(HERE / "data" / "restricted" / "verifications.json")
 
         results = []
         for path in files_to_run(args):
-            result = match(load_volunteer(path), opportunities, concept_map)
+            result = match(load_volunteer(path), opportunities, concept_map, verifications=verifications)
             results.append(result)
             print(format_result(result, show_checks=args.checks))
 

@@ -23,7 +23,8 @@ from .concepts import ConceptMap
 from .fit import Fit, score_fit
 from .interests import read_interests
 from .models import FAIL, UNKNOWN, Check, InputError, Opportunity, Volunteer
-from .validation import problems_with_opportunities, problems_with_volunteer
+from .restricted import Verification, verified_for
+from .validation import problems_with_opportunities, problems_with_verifications, problems_with_volunteer
 
 MAX_RECOMMENDATIONS = 3  # the brief asks for up to three
 
@@ -104,6 +105,7 @@ class MatchResult:
     rules: list[str]           # what the matcher always does
     input_notes: list[str]     # how this volunteer's details were entered
     interest_notes: list[str]  # how each interest was read
+    verified: frozenset = frozenset()  # coordinator checks used, as (credential, role id) pairs
 
     @property
     def assumptions(self) -> list[str]:
@@ -118,20 +120,25 @@ class MatchResult:
 
 
 def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: ConceptMap,
-          settings: Optional[Settings] = None) -> MatchResult:
+          settings: Optional[Settings] = None, verifications: list[Verification] = ()) -> MatchResult:
+    """verifications are the coordinator's restricted records. They are passed in
+    separately and joined to the volunteer here, by id, without changing the volunteer."""
     settings = settings or Settings()
 
     problems = settings.problems()
     problems += problems_with_opportunities(opportunities)
-    problems += problems_with_volunteer(volunteer, opportunities)
+    problems += problems_with_volunteer(volunteer)
+    problems += problems_with_verifications(verifications, opportunities)
     if problems:
         raise InputError(problems)
+
+    verified = frozenset(verified_for(volunteer.id, verifications))
 
     interests, interest_notes = read_interests(volunteer.preferences, concept_map)
     if not volunteer.preferences:
         interest_notes.append("No interests were given, so roles are checked but not ranked for fit.")
 
-    candidates = [judge(o, volunteer, interests, concept_map, settings) for o in opportunities]
+    candidates = [judge(o, volunteer, interests, concept_map, settings, verified) for o in opportunities]
 
     # Best fit first. Ties go to the shorter journey, then alphabetical order,
     # so the same input always gives the same order.
@@ -155,19 +162,33 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
         others=others,
         summary=summarise(shortlist, to_check, candidates, settings),
         rules=list(RULES),
-        input_notes=list(volunteer.notes),
+        input_notes=list(volunteer.notes) + _verification_notes(volunteer, verified, opportunities),
         interest_notes=interest_notes,
+        verified=verified,
     )
 
 
-def judge(opportunity, volunteer, interests, concept_map, settings) -> Candidate:
+def _verification_notes(volunteer, verified, opportunities) -> list[str]:
+    titles = {o.id: o.title for o in opportunities}
+    notes = []
+    for credential, role_id in sorted(verified):
+        label = credential.replace("_", " ")
+        note = f"Coordinator records show the volunteer's {label} has been verified for {titles[role_id]}."
+        said = volunteer.credentials.get(credential)
+        if said != "yes":
+            note += f" Their own details say '{said or 'not mentioned'}', so the coordinator's record is used."
+        notes.append(note)
+    return notes
+
+
+def judge(opportunity, volunteer, interests, concept_map, settings, verified=frozenset()) -> Candidate:
     """Run the checks and the fit score for one opportunity, then pick its tier."""
     concepts = concept_map.find_concepts(opportunity.full_text)
 
     candidate = Candidate(
         opportunity=opportunity,
         concepts=concepts,
-        checks=run_all_checks(opportunity, volunteer),
+        checks=run_all_checks(opportunity, volunteer, verified),
         fit=score_fit(concepts, interests, concept_map),
     )
     candidate.fit_level = _fit_level(candidate.fit, settings)

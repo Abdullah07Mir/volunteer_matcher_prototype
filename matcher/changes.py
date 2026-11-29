@@ -24,7 +24,8 @@ def input_changes(before: MatchResult, after: MatchResult) -> list[str]:
     compare("Can volunteer online", old.online_ok, new.online_ok)
     compare("Can volunteer in person", old.in_person_ok, new.in_person_ok)
     compare("Furthest travel (miles)", old.max_travel_miles, new.max_travel_miles)
-    compare("Credentials", _credentials(old), _credentials(new))
+    compare("Credentials they say they hold", old.credentials, new.credentials)
+    compare("Coordinator verifications", sorted(before.verified), sorted(after.verified))
     compare("Interests", _interests(old), _interests(new))
     return changes
 
@@ -73,10 +74,6 @@ def _reason(old: Candidate, new: Candidate) -> str:
 
 def _in_order(result: MatchResult) -> list[Candidate]:
     return result.shortlist + result.to_check + result.others
-
-
-def _credentials(volunteer) -> dict:
-    return {name: (c.held, sorted(c.verified_for)) for name, c in volunteer.credentials.items()}
 
 
 def _interests(volunteer) -> list:

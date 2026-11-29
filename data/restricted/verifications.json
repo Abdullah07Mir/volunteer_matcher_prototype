@@ -1,0 +1,4 @@
+{
+  "about": "Coordinator-only records. Restricted organisational data, kept apart from volunteers' own details (cases/) and from opportunity records (data/opportunities.json). A credential only counts for a role once a coordinator has recorded it here for that volunteer and that role. The case volunteer's clearance has not been verified for any role, so there are no records for them yet. To try it, add {\"volunteer_id\": \"case_volunteer\", \"credential\": \"safeguarding_clearance\", \"role_id\": \"youth_reading_mentor\"} to the list below.",
+  "verifications": []
+}

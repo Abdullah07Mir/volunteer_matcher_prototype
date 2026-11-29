@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from matcher import Volunteer, volunteer_from_dict
+from matcher import Verification, Volunteer, volunteer_from_dict
 from matcher.models import IMPORTANCE, read_json
 
 from .notes import Note, replace_notes
@@ -30,6 +30,8 @@ CLEARANCE_CHOICES = {
 
 @dataclass
 class VolunteerForm:
+    """Everything on the page. The coordinator-only part is kept apart when it is turned into data."""
+    volunteer_id: str = "web_volunteer"
     name: str = "Your volunteer"
     statement: str = ""
     notes: list[Note] = field(default_factory=list)  # how the input was entered, shown with the results
@@ -38,24 +40,28 @@ class VolunteerForm:
     online: bool = False
     in_person: bool = True
     max_miles: str = ""
-    clearance_held: str = "not_said"
-    clearance_verified_for: list[str] = field(default_factory=list)  # role ids
+    clearance_held: str = "not_said"                                  # what the volunteer says
+    clearance_verified_for: list[str] = field(default_factory=list)  # coordinator only: role ids
     interests: list[tuple[str, str]] = field(default_factory=list)   # (their words, importance)
     compare: bool = False
 
     @classmethod
-    def from_case_file(cls, path) -> "VolunteerForm":
+    def from_case_file(cls, path, verifications=()) -> "VolunteerForm":
+        """Fill the form from a volunteer's file, plus any coordinator records about that volunteer."""
         data = read_json(path)
         availability = data.get("availability", {})
         travel = data.get("travel", {})
-        clearance = data.get("credentials", {}).get(CLEARANCE, {})
         max_miles = travel.get("max_miles")
+        volunteer_id = str(data.get("id", "web_volunteer"))
+        verified_roles = [v.role_id for v in verifications
+                          if v.volunteer_id == volunteer_id and v.credential == CLEARANCE]
 
         interests = []
         for preference in data.get("preferences", []):
             interests.append((preference["text"], _importance_name(preference.get("weight", 2))))
 
         return cls(
+            volunteer_id=volunteer_id,
             name=data.get("name", "Volunteer"),
             statement=data.get("statement", ""),
             notes=[Note.from_case_file(item) for item in data.get("notes", [])],
@@ -64,8 +70,8 @@ class VolunteerForm:
             online=bool(travel.get("online_ok")),
             in_person=bool(travel.get("in_person_ok", True)),
             max_miles="" if max_miles is None else f"{max_miles:g}",
-            clearance_held=clearance.get("held", "not_said"),
-            clearance_verified_for=clearance.get("verified_for", []),
+            clearance_held=data.get("credentials", {}).get(CLEARANCE, "not_said"),
+            clearance_verified_for=verified_roles,
             interests=interests,
         )
 
@@ -83,6 +89,7 @@ class VolunteerForm:
 
         # A checkbox that is not ticked is simply missing from the posted fields.
         return cls(
+            volunteer_id=value("volunteer_id", "web_volunteer"),
             statement=value("statement"),
             notes=[Note.decode(value) for value in fields.get("note", [])],
             days=fields.get("days", []),
@@ -109,13 +116,14 @@ class VolunteerForm:
 
         credentials = {}
         if self.clearance_held != "not_said":
-            credentials[CLEARANCE] = {"held": self.clearance_held, "verified_for": self.clearance_verified_for}
+            credentials[CLEARANCE] = self.clearance_held
 
         preferences = []
         for text, importance in self.interests:
             preferences.append({"text": text, "weight": IMPORTANCE.get(importance, 2)})
 
         volunteer = volunteer_from_dict({
+            "id": self.volunteer_id,
             "name": self.name,
             "statement": self.statement,
             "availability": {"days": self.days, "times": self.times},
@@ -126,6 +134,10 @@ class VolunteerForm:
         })
         return volunteer, problems
 
+
+    def to_verifications(self) -> list[Verification]:
+        """The coordinator-only part of the form, as restricted records. Never part of the Volunteer."""
+        return [Verification(self.volunteer_id, CLEARANCE, role_id) for role_id in self.clearance_verified_for]
 
     def fill_from(self, reading: StatementReading) -> None:
         """Copy in every value the reading found. Anything it did not find is left as it was.
@@ -144,9 +156,8 @@ class VolunteerForm:
         if reading.max_miles:
             self.max_miles = f"{reading.max_miles.value:g}"
         if reading.clearance_held:
+            # Only what the volunteer says changes. Coordinator records are never touched by text.
             self.clearance_held = reading.clearance_held.value
-            if self.clearance_held != "yes":
-                self.clearance_verified_for = []
 
         new_notes = reading.notes()
         if reading.interests:

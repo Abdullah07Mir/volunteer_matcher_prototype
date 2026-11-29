@@ -7,9 +7,9 @@ import itertools
 import unittest
 from dataclasses import replace
 
-from helpers import CLEARANCE, CONCEPTS, OPPORTUNITIES, case, opportunity, titles
+from helpers import CLEARANCE, CONCEPTS, OPPORTUNITIES, PROJECT, case, opportunity, titles
 
-from matcher import Credential, Opportunity, Preference, Settings, Tier, match
+from matcher import Opportunity, Preference, Settings, Tier, Verification, match
 from matcher.baselines import keyword_search, time_and_distance_filter
 from matcher.checks import check_location, check_requirements
 from matcher.interests import read_interests
@@ -76,7 +76,7 @@ class RulesThatAlwaysHold(unittest.TestCase):
             volunteer = case("A")
             volunteer.online_ok, volunteer.in_person_ok = online, in_person
             volunteer.max_travel_miles, volunteer.times = miles, times
-            volunteer.credentials = {CLEARANCE: Credential(held=held)}
+            volunteer.credentials = {CLEARANCE: held}
             volunteer.preferences = interests
 
             result = match(volunteer, OPPORTUNITIES, CONCEPTS)
@@ -131,33 +131,35 @@ class MissingAndUncertainFacts(unittest.TestCase):
         self.assertEqual(check_location(opportunity("food_parcel_packer"), volunteer).status, UNKNOWN)
 
 
+# A coordinator's record that the case volunteer's clearance is valid for the mentor role.
+MENTOR_VERIFIED = Verification("case_volunteer", CLEARANCE, "youth_reading_mentor")
+
+
 class SafeguardingIsRoleSpecific(unittest.TestCase):
 
-    def clearance_check(self, credential, role_id="youth_reading_mentor"):
+    def clearance_check(self, held, verified=frozenset(), role_id="youth_reading_mentor"):
         volunteer = case("A")
-        volunteer.credentials = {CLEARANCE: credential} if credential else {}
-        return check_requirements(opportunity(role_id), volunteer)[0]
+        volunteer.credentials = {CLEARANCE: held} if held else {}
+        return check_requirements(opportunity(role_id), volunteer, verified)[0]
 
     def test_holding_a_clearance_is_not_enough(self):
-        check = self.clearance_check(Credential(held="yes"))
+        check = self.clearance_check("yes")
         self.assertEqual(check.status, UNKNOWN)
         self.assertIn("not been checked for this role", check.detail)
 
     def test_verified_for_this_role_passes(self):
-        check = self.clearance_check(Credential(held="yes", verified_for=["youth_reading_mentor"]))
+        check = self.clearance_check("yes", verified={(CLEARANCE, "youth_reading_mentor")})
         self.assertEqual(check.status, PASS)
-        self.assertEqual(check.source, "coordinator's verification")
+        self.assertEqual(check.source, "coordinator's restricted records")
 
     def test_verified_for_a_different_role_does_not_count(self):
-        other_role = replace(opportunity("youth_reading_mentor"), id="another_youth_role",
-                             title="Another youth role")
+        other_role = replace(opportunity("youth_reading_mentor"), id="another_youth_role", title="Another youth role")
         volunteer = case("A")
-        volunteer.credentials = {CLEARANCE: Credential(held="yes", verified_for=["youth_reading_mentor"])}
-        check = check_requirements(other_role, volunteer)[0]
+        check = check_requirements(other_role, volunteer, {(CLEARANCE, "youth_reading_mentor")})[0]
         self.assertEqual(check.status, UNKNOWN)
 
     def test_no_clearance_fails(self):
-        self.assertEqual(self.clearance_check(Credential(held="no")).status, FAIL)
+        self.assertEqual(self.clearance_check("no").status, FAIL)
 
     def test_clearance_never_mentioned_is_unknown(self):
         check = self.clearance_check(None)
@@ -165,10 +167,51 @@ class SafeguardingIsRoleSpecific(unittest.TestCase):
         self.assertIn("Ask whether the volunteer holds", check.to_confirm)
 
     def test_verifying_the_clearance_moves_the_mentor_onto_the_shortlist(self):
-        volunteer = case("B")
-        volunteer.credentials = {CLEARANCE: Credential(held="yes", verified_for=["youth_reading_mentor"])}
-        result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+        result = match(case("B"), OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED])
         self.assertIn("Youth reading mentor", titles(result.shortlist))
+        self.assertTrue(any("Coordinator records show" in note for note in result.input_notes))
+
+
+class RestrictedRecordsStaySeparate(unittest.TestCase):
+    """Personal volunteer data and restricted organisational data are kept apart."""
+
+    def test_case_files_hold_only_what_the_volunteer_says(self):
+        import json
+        for name in ["case_a", "case_b"]:
+            with self.subTest(name):
+                with open(PROJECT / "cases" / f"{name}.json", encoding="utf-8") as file:
+                    data = json.load(file)
+                self.assertEqual(data["credentials"], {CLEARANCE: "yes"})
+                self.assertNotIn("verified_for", json.dumps(data))
+
+    def test_the_restricted_file_loads_on_its_own(self):
+        from matcher import load_verifications
+        records = load_verifications(PROJECT / "data" / "restricted" / "verifications.json")
+        self.assertEqual(records, [])  # the case volunteer has not been verified for any role yet
+
+    def test_matching_does_not_copy_restricted_data_into_the_volunteer(self):
+        volunteer = case("B")
+        before = dict(volunteer.credentials)
+        match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED])
+        self.assertEqual(volunteer.credentials, before)
+
+    def test_another_volunteers_record_is_not_used(self):
+        someone_else = Verification("another_volunteer", CLEARANCE, "youth_reading_mentor")
+        result = match(case("B"), OPPORTUNITIES, CONCEPTS, verifications=[someone_else])
+        self.assertNotIn("Youth reading mentor", titles(result.shortlist))
+
+    def test_a_volunteer_cannot_verify_their_own_clearance(self):
+        from matcher import InputError, volunteer_from_dict
+        with self.assertRaises(InputError) as raised:
+            volunteer_from_dict({"credentials": {CLEARANCE: {"held": "yes", "verified_for": ["youth_reading_mentor"]}}})
+        self.assertIn("can only come from coordinator records", raised.exception.problems[0])
+
+    def test_a_coordinator_record_outweighs_what_the_volunteer_said(self):
+        volunteer = case("B")
+        volunteer.credentials = {CLEARANCE: "unknown"}
+        result = match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED])
+        self.assertIn("Youth reading mentor", titles(result.shortlist))
+        self.assertTrue(any("coordinator's record is used" in note for note in result.input_notes))
 
 
 class DifferentWording(unittest.TestCase):
@@ -246,13 +289,12 @@ class Ranking(unittest.TestCase):
 
     def test_weights_change_the_order(self):
         volunteer = case("A")
-        volunteer.credentials = {CLEARANCE: Credential(held="yes", verified_for=["youth_reading_mentor"])}
 
         volunteer.preferences = [Preference("help people one to one", 3), Preference("use my digital support skills", 1)]
-        one_to_one_first = titles(match(volunteer, OPPORTUNITIES, CONCEPTS).shortlist)
+        one_to_one_first = titles(match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED]).shortlist)
 
         volunteer.preferences = [Preference("help people one to one", 1), Preference("use my digital support skills", 3)]
-        digital_first = titles(match(volunteer, OPPORTUNITIES, CONCEPTS).shortlist)
+        digital_first = titles(match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED]).shortlist)
 
         self.assertLess(one_to_one_first.index("Youth reading mentor"), one_to_one_first.index("Digital skills facilitator"))
         self.assertLess(digital_first.index("Digital skills facilitator"), digital_first.index("Youth reading mentor"))

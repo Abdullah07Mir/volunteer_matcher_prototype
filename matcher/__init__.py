@@ -16,7 +16,6 @@ pages; that is done in the interface package. Typical use:
 
 from .concepts import ConceptMap
 from .models import (
-    Credential,
     InputError,
     Opportunity,
     Preference,
@@ -25,21 +24,23 @@ from .models import (
     load_volunteer,
     volunteer_from_dict,
 )
+from .restricted import Verification, load_verifications
 from .shortlist import MAX_RECOMMENDATIONS, Candidate, MatchResult, Settings, Tier, match
 
 __all__ = [
     "MAX_RECOMMENDATIONS",
     "Candidate",
     "ConceptMap",
-    "Credential",
     "InputError",
     "MatchResult",
     "Opportunity",
     "Preference",
     "Settings",
     "Tier",
+    "Verification",
     "Volunteer",
     "load_opportunities",
+    "load_verifications",
     "load_volunteer",
     "match",
     "volunteer_from_dict",

@@ -39,10 +39,13 @@ class WebForm(unittest.TestCase):
         self.assertEqual(volunteer.days, ["Mon", "Thu"])
         self.assertFalse(volunteer.online_ok)
         self.assertEqual(volunteer.max_travel_miles, 2)
-        self.assertEqual(volunteer.credentials[CLEARANCE].verified_for, ["youth_reading_mentor"])
+        self.assertEqual(volunteer.credentials[CLEARANCE], "yes")  # what the volunteer says, nothing more
         self.assertEqual(volunteer.preferences[0].weight, 3)
 
-        result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+        # The coordinator's tick comes out as a separate restricted record.
+        form = VolunteerForm.from_posted_fields(fields)
+        self.assertEqual([v.role_id for v in form.to_verifications()], ["youth_reading_mentor"])
+        result = match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=form.to_verifications())
         self.assertEqual(titles(result.shortlist), ["Youth reading mentor"])
 
     def test_miles_that_are_not_a_number_are_reported(self):

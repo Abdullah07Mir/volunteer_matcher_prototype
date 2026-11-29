@@ -1,4 +1,5 @@
 {
+  "id": "case_volunteer",
   "name": "Case B: in person only",
   "statement": "The same volunteer as Case A can no longer volunteer online. Everything else stays the same.",
 
@@ -12,7 +13,7 @@
     "max_miles": 3
   },
   "credentials": {
-    "safeguarding_clearance": {"held": "yes", "verified_for": []}
+    "safeguarding_clearance": "yes"
   },
   "preferences": [
     {"text": "help people one to one", "weight": 3},

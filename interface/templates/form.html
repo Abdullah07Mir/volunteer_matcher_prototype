@@ -2,6 +2,7 @@
   <!-- Pressing Enter in a text box should find matches, not re-read the text.
        Browsers use the first submit button for that, so this one comes first, out of sight. -->
   <button type="submit" name="action" value="match" class="enter-key" tabindex="-1" aria-hidden="true"></button>
+  <input type="hidden" name="volunteer_id" value="$volunteer_id">
 
   <div class="start-from">
     Start from: <a href="/?case=A">Case A</a> <a href="/?case=B">Case B</a> <a href="/?case=blank">Blank</a>
@@ -28,17 +29,23 @@
       <input type="text" name="max_miles" value="$max_miles" size="4"> miles
       <small>(leave empty if not known)</small>
     </div>
-    <div class="row"><span class="label">Safeguarding clearance</span>$clearance_held</div>
-    <div class="row">
-      <span class="label">Verified by a coordinator for</span>$verified_for
-      <small>(a clearance only counts for a role once it has been verified for that role)</small>
-    </div>
+    <div class="row"><span class="label">Safeguarding clearance</span>$clearance_held
+      <small>(what the volunteer says)</small></div>
   </fieldset>
 
   <fieldset>
     <legend>Interests: in their own words, used for ranking</legend>
     $interests
     <small>One idea per box. Words after "not", "no" or "avoid" are read as things to avoid.</small>
+  </fieldset>
+
+  <fieldset class="restricted">
+    <legend>Coordinator only: restricted records</legend>
+    <div class="row">
+      <span class="label">Clearance verified for</span>$verified_for
+    </div>
+    <small>Kept apart from the volunteer's own details and never filled in from their words. A clearance
+    only counts for a role once a coordinator has verified it for that role.</small>
   </fieldset>
 
   <div class="row">

@@ -1,4 +1,5 @@
 {
+  "id": "case_volunteer",
   "name": "Case A: online or in person",
   "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
 
@@ -12,7 +13,7 @@
     "max_miles": 3
   },
   "credentials": {
-    "safeguarding_clearance": {"held": "yes", "verified_for": []}
+    "safeguarding_clearance": "yes"
   },
   "preferences": [
     {"text": "help people one to one", "weight": 3},

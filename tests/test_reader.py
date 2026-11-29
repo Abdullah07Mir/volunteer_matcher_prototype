@@ -96,7 +96,13 @@ class NeverGuesses(unittest.TestCase):
         form = VolunteerForm()
         form.fill_from(read("My DBS has been verified for the youth reading mentor role."))
         self.assertEqual(form.clearance_held, "yes")
-        self.assertEqual(form.clearance_verified_for, [])
+        self.assertEqual(form.to_verifications(), [])
+
+    def test_text_never_changes_coordinator_records(self):
+        form = VolunteerForm(clearance_verified_for=["youth_reading_mentor"])
+        form.fill_from(read("I don't have a DBS."))
+        self.assertEqual(form.clearance_held, "no")
+        self.assertEqual(form.clearance_verified_for, ["youth_reading_mentor"])
 
     def test_unsure_whether_they_have_a_clearance_is_unknown(self):
         self.assertEqual(value(read("I'm not sure whether I have a DBS check.").clearance_held), "unknown")

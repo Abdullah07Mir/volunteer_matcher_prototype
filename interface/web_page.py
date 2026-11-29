@@ -62,6 +62,7 @@ def render_form(form: VolunteerForm, opportunities, reading=None) -> str:
     )
 
     return FORM.substitute(
+        volunteer_id=escape(form.volunteer_id),
         statement=escape(form.statement),
         reading=render_reading(reading) if reading else "",
         notes=_notes(form.notes),

@@ -33,7 +33,7 @@ python run.py                      # Case A, Case B, then what changed between t
 python run.py --case A --compare   # side by side with keyword search and a simple filter
 python run.py --case A --checks    # every hard check, with where each fact came from
 python run.py --profile my.json    # your own volunteer file (copy cases/case_a.json to start)
-python -m unittest discover tests  # 94 tests
+python -m unittest discover tests  # 103 tests
 ```
 
 ## What the two cases give
@@ -72,7 +72,7 @@ In the result:
 
 **Every result shows its assumptions in three groups:** the rules the matcher always follows, how this volunteer's details were entered (including which words each value was read from), and how each interest was read. When a field is filled again, older notes about it are replaced, so nothing is said twice.
 
-**Safeguarding is role-specific.** A clearance is recorded as *held* plus *verified for which roles*. Holding one is not enough: the requirement only passes once a coordinator has verified it for that particular role. This matches the volunteer's actual problem, that they do not know if their clearance is valid for a new role.
+**Safeguarding is role-specific, and verification is restricted.** A volunteer can say they hold a clearance. Only a coordinator can record that it has been checked for a particular role, and those records live in their own file, `data/restricted/verifications.json`. They are joined to the volunteer by id only inside `match()`, and nothing restricted is copied into the volunteer's details. The requirement only passes once a coordinator has verified the clearance for that role, which matches the volunteer's actual problem: they do not know if their clearance is valid for a new role. The statement reader can never mark a clearance as verified.
 
 ## Where to look
 
@@ -85,6 +85,8 @@ In the result:
 | Strong fit, weaker but viable, unconfirmed | `matcher/shortlist.py` (`Tier`, `_choose_tier`) |
 | What the volunteer needs to know and what the coordinator must check | `matcher/explain.py` |
 | Recorded facts kept apart from derived ones | `data/opportunities.json` holds only the record; tags come from `data/concepts.json` |
+| Personal data kept apart from restricted organisational data | `cases/` (what the volunteer says), `data/restricted/verifications.json` (coordinator only), joined in `matcher/restricted.py` and `match()` |
+| Incomplete or inconsistent records | `matcher/validation.py` (inconsistent values), `matcher/checks.py` (missing facts become unknown) |
 | Comparison with simpler search | `matcher/baselines.py`, `python run.py --compare` |
 | Assumptions made visible | the notes in `cases/*.json` and every reading of the statement, printed under ASSUMPTIONS |
 | Natural language, structured input, or both | `interface/statement_reader.py` fills the form from text; the form takes structured input |
@@ -102,9 +104,11 @@ run.py                         terminal
 data/opportunities.json        the 7 records, holding only what each record says
 data/concepts.json             our phrase map, an interpretation kept apart from the records
 cases/case_a.json, case_b.json the two cases, with notes on how each statement was read
+data/restricted/               coordinator-only records (clearance verifications), kept apart
 
-matcher/models.py              Opportunity, Volunteer, Preference, Credential, Check, and loading
+matcher/models.py              Opportunity, Volunteer, Preference, Check, and loading
 matcher/validation.py          checking input before it is matched
+matcher/restricted.py          coordinator-only verification records, kept apart from volunteer details
 matcher/concepts.py            finding concepts in any text
 matcher/interests.py           reading the volunteer's interests, including things to avoid
 matcher/checks.py              hard checks: availability, location, requirements
@@ -131,6 +135,16 @@ To add roles, add entries to `data/opportunities.json`. To teach it new wording,
 ## Data
 
 All data is the fictional data from the candidate pack: the 7 opportunity records and the two cases. No real volunteer or organisation data is used. The web page only runs on your own computer (it listens on 127.0.0.1), and nothing is sent anywhere.
+
+The data sits in three separate places, loaded separately:
+
+| What | Where | Who it comes from |
+|---|---|---|
+| Opportunity records | `data/opportunities.json` | the organisation's listing |
+| Volunteer details | `cases/*.json`, or the form | the volunteer, unchecked |
+| Clearance verifications | `data/restricted/verifications.json`, or the *Coordinator only* section of the form | a coordinator, restricted |
+
+To see a verification take effect, add `{"volunteer_id": "case_volunteer", "credential": "safeguarding_clearance", "role_id": "youth_reading_mentor"}` to `data/restricted/verifications.json` and run `python run.py`. The Youth reading mentor moves onto the recommendations, and the volunteer's own file stays unchanged.
 
 ## Limits
 

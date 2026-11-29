@@ -12,15 +12,20 @@ from .models import DAY_NAMES, FAIL, PASS, UNKNOWN, Check, Opportunity, Voluntee
 
 FROM_RECORD = "opportunity record"
 FROM_VOLUNTEER = "volunteer's own account"
-FROM_COORDINATOR = "coordinator's verification"
+FROM_COORDINATOR = "coordinator's restricted records"
 
 
-def run_all_checks(opportunity: Opportunity, volunteer: Volunteer) -> list[Check]:
+def run_all_checks(opportunity: Opportunity, volunteer: Volunteer, verified: frozenset = frozenset()) -> list[Check]:
+    """verified holds the coordinator's checks for this volunteer, as (credential, role id) pairs.
+
+    It is passed in separately, never read from the volunteer, because it comes
+    from restricted records rather than from what the volunteer says.
+    """
     checks = [
         check_availability(opportunity, volunteer),
         check_location(opportunity, volunteer),
     ]
-    checks.extend(check_requirements(opportunity, volunteer))
+    checks.extend(check_requirements(opportunity, volunteer, verified))
     return checks
 
 
@@ -89,16 +94,17 @@ def _check_in_person_role(opportunity: Opportunity, volunteer: Volunteer) -> Che
     return failed("location", f"{miles(distance)} away, beyond your {limit:g} mile limit.")
 
 
-def check_requirements(opportunity: Opportunity, volunteer: Volunteer) -> list[Check]:
+def check_requirements(opportunity: Opportunity, volunteer: Volunteer, verified: frozenset = frozenset()) -> list[Check]:
     # "None listed" only tells us the record is silent. We take the record as it
     # stands rather than inventing checks, and the assumptions say so.
     if not opportunity.requirements:
         return [passed("requirements", "No extra requirement is listed on the record.")]
 
-    return [_check_one_requirement(requirement, opportunity, volunteer) for requirement in opportunity.requirements]
+    return [_check_one_requirement(requirement, opportunity, volunteer, verified)
+            for requirement in opportunity.requirements]
 
 
-def _check_one_requirement(requirement: str, opportunity: Opportunity, volunteer: Volunteer) -> Check:
+def _check_one_requirement(requirement: str, opportunity: Opportunity, volunteer: Volunteer, verified) -> Check:
     """A requirement is only met when it has been verified for this particular role.
 
     Holding a clearance is not the same as holding one that is valid here. The
@@ -107,19 +113,19 @@ def _check_one_requirement(requirement: str, opportunity: Opportunity, volunteer
     """
     label = requirement.replace("_", " ")
     name = f"requirement: {label}"
-    credential = volunteer.credentials.get(requirement)
+    held = volunteer.credentials.get(requirement)  # what the volunteer says, not checked
 
-    if credential and opportunity.id in credential.verified_for:
+    if (requirement, opportunity.id) in verified:
         return passed(name, f"Needs a verified {label}, and yours has been verified for this role.",
                       source=FROM_COORDINATOR)
 
-    if credential and credential.held == "no":
+    if held == "no":
         # Counted as a fail for this shortlist. In practice the organisation may be
         # able to arrange a new check, which a coordinator could still offer.
         return failed(name, f"Needs a verified {label}, and you do not have one at the moment.",
                       source=FROM_VOLUNTEER)
 
-    if credential and credential.held == "yes":
+    if held == "yes":
         return unknown(
             name,
             f"Needs a verified {label}. You have one, but it has not been checked for this role yet.",

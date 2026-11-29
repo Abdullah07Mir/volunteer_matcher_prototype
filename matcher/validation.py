@@ -17,12 +17,29 @@ MODES = ["online", "in_person"]
 HELD_VALUES = ["yes", "no", "unknown"]
 
 
-def problems_with_volunteer(volunteer: Volunteer, opportunities: list[Opportunity]) -> list[str]:
+def problems_with_volunteer(volunteer: Volunteer) -> list[str]:
     problems = []
     problems += _availability_problems(volunteer)
     problems += _travel_problems(volunteer)
-    problems += _credential_problems(volunteer, opportunities)
+    problems += _credential_problems(volunteer)
     problems += _preference_problems(volunteer)
+    return problems
+
+
+def problems_with_verifications(verifications, opportunities: list[Opportunity]) -> list[str]:
+    """Coordinator records must point at a real role that actually asks for that credential."""
+    problems = []
+    roles = {opportunity.id: opportunity for opportunity in opportunities}
+
+    for verification in verifications:
+        label = verification.credential.replace("_", " ")
+        role = roles.get(verification.role_id)
+        if role is None:
+            problems.append(f"A coordinator record verifies a {label} for '{verification.role_id}', "
+                            f"which is not a known role.")
+        elif verification.credential not in role.requirements:
+            problems.append(f"A coordinator record verifies a {label} for {role.title}, "
+                            f"but that role does not ask for one.")
     return problems
 
 
@@ -88,20 +105,12 @@ def _travel_problems(volunteer: Volunteer) -> list[str]:
     return problems
 
 
-def _credential_problems(volunteer: Volunteer, opportunities: list[Opportunity]) -> list[str]:
+def _credential_problems(volunteer: Volunteer) -> list[str]:
     problems = []
-    known_ids = {opportunity.id for opportunity in opportunities}
-
-    for name, credential in volunteer.credentials.items():
-        label = name.replace("_", " ")
-        if credential.held not in HELD_VALUES:
-            problems.append(f"Whether the volunteer holds a {label} must be yes, no or unknown.")
-        if credential.verified_for and credential.held != "yes":
-            problems.append(f"A {label} can only be verified for a role if the volunteer holds one.")
-        for role_id in credential.verified_for:
-            if role_id not in known_ids:
-                problems.append(f"The {label} is marked as verified for '{role_id}', which is not a known role.")
-
+    for name, held in volunteer.credentials.items():
+        if held not in HELD_VALUES:
+            label = name.replace("_", " ")
+            problems.append(f"Whether the volunteer holds a {label} must be yes, no or unknown. Got {held!r}.")
     return problems
 
 

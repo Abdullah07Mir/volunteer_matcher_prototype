@@ -5,15 +5,15 @@ from dataclasses import replace
 
 from helpers import CLEARANCE, CONCEPTS, OPPORTUNITIES, PROJECT, case
 
-from matcher import Credential, InputError, Preference, match
+from matcher import InputError, Preference, Verification, match
 from matcher.models import load_opportunities, short_day
-from matcher.validation import problems_with_opportunities, problems_with_volunteer
+from matcher.validation import problems_with_opportunities, problems_with_verifications, problems_with_volunteer
 
 
 class VolunteerInput(unittest.TestCase):
 
     def problems(self, volunteer):
-        return problems_with_volunteer(volunteer, OPPORTUNITIES)
+        return problems_with_volunteer(volunteer)
 
     def test_both_cases_are_valid(self):
         self.assertEqual(self.problems(case("A")), [])
@@ -50,15 +50,10 @@ class VolunteerInput(unittest.TestCase):
                 volunteer.max_travel_miles = bad
                 self.assertIn("Furthest travel", self.problems(volunteer)[0])
 
-    def test_clearance_verified_for_an_unknown_role_is_reported(self):
+    def test_clearance_status_must_be_yes_no_or_unknown(self):
         volunteer = case("A")
-        volunteer.credentials = {CLEARANCE: Credential(held="yes", verified_for=["made_up_role"])}
-        self.assertIn("'made_up_role', which is not a known role", self.problems(volunteer)[0])
-
-    def test_clearance_cannot_be_verified_if_not_held(self):
-        volunteer = case("A")
-        volunteer.credentials = {CLEARANCE: Credential(held="no", verified_for=["youth_reading_mentor"])}
-        self.assertIn("only be verified for a role if the volunteer holds one", self.problems(volunteer)[0])
+        volunteer.credentials = {CLEARANCE: "maybe"}
+        self.assertIn("must be yes, no or unknown", self.problems(volunteer)[0])
 
     def test_empty_interest_and_bad_importance_are_reported(self):
         volunteer = case("A")
@@ -72,6 +67,21 @@ class VolunteerInput(unittest.TestCase):
         with self.assertRaises(InputError) as raised:
             match(volunteer, OPPORTUNITIES, CONCEPTS)
         self.assertEqual(len(raised.exception.problems), 2)
+
+
+class CoordinatorRecords(unittest.TestCase):
+
+    def test_a_record_for_an_unknown_role_is_reported(self):
+        record = Verification("case_volunteer", CLEARANCE, "made_up_role")
+        self.assertIn("'made_up_role', which is not a known role", problems_with_verifications([record], OPPORTUNITIES)[0])
+
+    def test_a_record_for_a_role_that_does_not_need_it_is_reported(self):
+        record = Verification("case_volunteer", CLEARANCE, "food_parcel_packer")
+        self.assertIn("does not ask for one", problems_with_verifications([record], OPPORTUNITIES)[0])
+
+    def test_match_refuses_a_bad_record(self):
+        with self.assertRaises(InputError):
+            match(case("A"), OPPORTUNITIES, CONCEPTS, verifications=[Verification("case_volunteer", CLEARANCE, "nowhere")])
 
 
 class OpportunityRecords(unittest.TestCase):

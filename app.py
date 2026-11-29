@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 from interface.statement_reader import read_statement
 from interface.web_form import VolunteerForm
 from interface.web_page import render_page
-from matcher import ConceptMap, InputError, load_opportunities, match
+from matcher import ConceptMap, InputError, load_opportunities, load_verifications, match
 from matcher.baselines import compare_with_simple_search
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +30,7 @@ class MatcherPage(BaseHTTPRequestHandler):
     # Loaded once in main() and shared by every request.
     opportunities = []
     concept_map = None
+    verifications = []  # coordinator-only records, loaded from their own file
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -39,7 +40,7 @@ class MatcherPage(BaseHTTPRequestHandler):
 
         case = parse_qs(url.query).get("case", ["A"])[0].upper()
         if case in CASES:
-            form = VolunteerForm.from_case_file(CASES[case])
+            form = VolunteerForm.from_case_file(CASES[case], self.verifications)
             self.send_html(self.page_with_results(form))
         else:
             self.send_html(self.page_without_results(VolunteerForm()))
@@ -72,7 +73,8 @@ class MatcherPage(BaseHTTPRequestHandler):
         # validation, so everything that needs fixing is shown at once.
         volunteer, problems = form.to_volunteer()
         try:
-            result = match(volunteer, self.opportunities, self.concept_map)
+            result = match(volunteer, self.opportunities, self.concept_map,
+                           verifications=form.to_verifications())
         except InputError as error:
             problems += error.problems
 
@@ -111,6 +113,7 @@ def main():
 
     MatcherPage.opportunities = load_opportunities(HERE / "data" / "opportunities.json")
     MatcherPage.concept_map = ConceptMap.from_file(HERE / "data" / "concepts.json")
+    MatcherPage.verifications = load_verifications(HERE / "data" / "restricted" / "verifications.json")
 
     try:
         server = ThreadingHTTPServer(("127.0.0.1", args.port), MatcherPage)
