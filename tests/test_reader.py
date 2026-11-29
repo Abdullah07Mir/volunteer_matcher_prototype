@@ -230,6 +230,8 @@ class AnyStatement(unittest.TestCase):
         both = read("Happy to help remotely or in person.")
         self.assertEqual((value(both.online_ok), value(both.in_person_ok)), (True, True))
         self.assertIs(value(read("I'd like to volunteer from home.").online_ok), True)
+        self.assertIs(value(read("Working from home is fine.").online_ok), True)
+        self.assertIs(value(read("I'm happy volunteering online.").online_ok), True)
 
     def test_forms_interest(self):
         reading = read("I'd like to help people fill in forms.")

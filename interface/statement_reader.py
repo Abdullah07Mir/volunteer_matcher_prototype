@@ -254,8 +254,8 @@ def _online_said(text: str) -> Optional[bool]:
     said_yes = (
         re.search(r"\b(?:online|remote)\s+(?:is|would be|works|is also)\s+"
                   r"(?:fine|ok|okay|good|great|possible|an option|no problem)\b", text)
-        or re.search(r"\b(?:volunteer|work|help out|help|meet)\s+(?:online|remotely)\b", text)
-        or re.search(r"\b(?:volunteer|work|help)\s+from home\b", text)
+        or re.search(r"\b(?:volunteer|work|help out|help|meet)(?:ing)?\s+(?:online|remotely)\b", text)
+        or re.search(r"\b(?:volunteer|work|help)(?:ing)?\s+from home\b", text)
         or re.search(r"\b(?:online|remotely|remote) or in person\b|\bin person or (?:online|remotely)\b", text)
     )
     return True if said_yes else None
