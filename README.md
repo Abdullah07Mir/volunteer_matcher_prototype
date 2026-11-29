@@ -74,6 +74,16 @@ In the result:
 
 **Safeguarding is role-specific, and verification is restricted.** A volunteer can say they hold a clearance. Only a coordinator can record that it has been checked for a particular role, and those records live in their own file, `data/restricted/verifications.json`. They are joined to the volunteer by id only inside `match()`, and nothing restricted is copied into the volunteer's details. The requirement only passes once a coordinator has verified the clearance for that role, which matches the volunteer's actual problem: they do not know if their clearance is valid for a new role. The statement reader can never mark a clearance as verified.
 
+## Which facts are trusted, and for what
+
+| Fact | Where it comes from | How it is used |
+|---|---|---|
+| Day, time, online or in person, distance, requirement | The opportunity record. `when_where` and `requirement_text` keep the record's exact words. The fields used for checking are read from them, and online or in person follows the pack's rule that every role shown with a distance is in person. | Hard checks, trusted as recorded. A missing value is unknown. |
+| Days, times, travel, online or in person, whether they hold a clearance | The volunteer, unchecked | Hard checks, taken as stated |
+| Clearance verified for a role | A coordinator, in the restricted file | The only thing that can meet a safeguarding requirement |
+| Activity tags, such as "one-to-one support" | Our reading of the listing text, from `data/concepts.json` | Ranking only. Never decides whether a role is possible. |
+| Interests and their importance | The volunteer's own words | Ranking only |
+
 ## Where to look
 
 | The brief asks for | Where it is |

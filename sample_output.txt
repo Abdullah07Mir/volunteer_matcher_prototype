@@ -64,12 +64,17 @@ ASSUMPTIONS
     suit but need something checked are listed separately.
   - A role listed as online needs no travel, so distance is not checked for
     it.
+  - Distances are used exactly as the records give them, measured from the
+    volunteer's location. A role shown with a distance is treated as in
+    person, as the candidate pack states.
   - Where a record lists no requirement, the record is taken as it stands.
     That does not prove no check applies.
   - A safeguarding clearance only counts once a coordinator has verified it
     for that role. It is never taken as verified from what the volunteer says.
   - Activity tags such as 'one-to-one support' come from data/concepts.json.
-    They are our reading of the listing text, not part of the record.
+    They are our reading of the listing text, not part of the record, so they
+    only affect ranking. Whether a role is possible is decided by recorded
+    facts alone.
   How the input was entered:
   - 'Weekday evenings' is read as Monday to Friday, evenings only.
   - One-to-one is the first thing the volunteer asks for, while digital skills
@@ -175,12 +180,17 @@ ASSUMPTIONS
     suit but need something checked are listed separately.
   - A role listed as online needs no travel, so distance is not checked for
     it.
+  - Distances are used exactly as the records give them, measured from the
+    volunteer's location. A role shown with a distance is treated as in
+    person, as the candidate pack states.
   - Where a record lists no requirement, the record is taken as it stands.
     That does not prove no check applies.
   - A safeguarding clearance only counts once a coordinator has verified it
     for that role. It is never taken as verified from what the volunteer says.
   - Activity tags such as 'one-to-one support' come from data/concepts.json.
-    They are our reading of the listing text, not part of the record.
+    They are our reading of the listing text, not part of the record, so they
+    only affect ranking. Whether a role is possible is decided by recorded
+    facts alone.
   How the input was entered:
   - Only one fact changes from Case A: online is no longer possible.
   - 'Weekday evenings' is read as Monday to Friday, evenings only.

@@ -102,6 +102,25 @@ class RulesThatAlwaysHold(unittest.TestCase):
         self.assertEqual(first, second)
 
 
+class TagsOnlyAffectRanking(unittest.TestCase):
+
+    def test_whether_a_role_is_possible_does_not_depend_on_tags(self):
+        from matcher import ConceptMap
+        no_tags = ConceptMap(labels={}, phrases={}, conflicts={})
+        for letter in "AB":
+            with self.subTest(case=letter):
+                with_tags = match(case(letter), OPPORTUNITIES, CONCEPTS)
+                without_tags = match(case(letter), OPPORTUNITIES, no_tags)
+                for opportunity_id in [o.id for o in OPPORTUNITIES]:
+                    a, b = with_tags.find(opportunity_id), without_tags.find(opportunity_id)
+                    self.assertEqual([(c.name, c.status) for c in a.checks], [(c.name, c.status) for c in b.checks])
+
+    def test_the_pack_rules_are_shown_as_assumptions(self):
+        rules = " ".join(match(case("A"), OPPORTUNITIES, CONCEPTS).rules)
+        self.assertIn("A role shown with a distance is treated as in person", rules)
+        self.assertIn("only affect ranking", rules)
+
+
 class MissingAndUncertainFacts(unittest.TestCase):
 
     def test_missing_distance_is_unknown_not_fail(self):
