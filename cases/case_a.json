@@ -1,0 +1,27 @@
+{
+  "name": "Case A: online or in person",
+  "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+
+  "availability": {
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "times": ["evening"]
+  },
+  "travel": {
+    "online_ok": true,
+    "in_person_ok": true,
+    "max_miles": 3
+  },
+  "credentials": {
+    "safeguarding_clearance": {"held": "yes", "verified_for": []}
+  },
+  "preferences": [
+    {"text": "help people one to one", "weight": 3},
+    {"text": "use my digital support skills", "weight": 2}
+  ],
+
+  "notes": [
+    "'Weekday evenings' is read as Monday to Friday, evenings only.",
+    "One-to-one is the first thing the volunteer asks for, while digital skills are 'ideally', so one-to-one has the higher weight. Both are treated as preferences, not requirements.",
+    "The volunteer has a safeguarding clearance but does not know if it is valid for a new role. It is recorded as held, but not yet verified for any role. Only a coordinator can verify it for a specific role."
+  ]
+}

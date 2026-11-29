@@ -1,0 +1,48 @@
+<form method="post" action="/">
+  <!-- Pressing Enter in a text box should find matches, not re-read the text.
+       Browsers use the first submit button for that, so this one comes first, out of sight. -->
+  <button type="submit" name="action" value="match" class="enter-key" tabindex="-1" aria-hidden="true"></button>
+
+  <div class="start-from">
+    Start from: <a href="/?case=A">Case A</a> <a href="/?case=B">Case B</a> <a href="/?case=blank">Blank</a>
+  </div>
+
+  <label class="field">Describe the volunteer in your own words (optional)
+    <textarea name="statement" rows="4" placeholder="e.g. I'm free on weekday evenings and can travel up to two miles. I'd like to help people one to one with their computers.">$statement</textarea>
+  </label>
+  <div class="row">
+    <button type="submit" name="action" value="read" class="secondary">Fill in the form from this text</button>
+    <small>Only what the text mentions is filled in. Everything else stays as it is.</small>
+  </div>
+  $reading
+  $notes
+  $hidden_notes
+
+  <fieldset>
+    <legend>Requirements: these are checked as rules</legend>
+    <div class="row"><span class="label">Days free</span>$days</div>
+    <div class="row"><span class="label">Times free</span>$times</div>
+    <div class="row"><span class="label">Can volunteer</span>$online $in_person</div>
+    <div class="row">
+      <span class="label">Furthest travel</span>
+      <input type="text" name="max_miles" value="$max_miles" size="4"> miles
+      <small>(leave empty if not known)</small>
+    </div>
+    <div class="row"><span class="label">Safeguarding clearance</span>$clearance_held</div>
+    <div class="row">
+      <span class="label">Verified by a coordinator for</span>$verified_for
+      <small>(a clearance only counts for a role once it has been verified for that role)</small>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Interests: in their own words, used for ranking</legend>
+    $interests
+    <small>One idea per box. Words after "not", "no" or "avoid" are read as things to avoid.</small>
+  </fieldset>
+
+  <div class="row">
+    <button type="submit" name="action" value="match">Find matches</button>
+    $compare
+  </div>
+</form>

@@ -1,0 +1,127 @@
+{
+  "about": "Our own interpretation. None of this is part of the opportunity records. Each concept lists phrases that point to it. Phrases are checked against a role's title and description, and against the volunteer's own words, so both sides are compared on the same terms. A plural 's' is matched automatically. Put the more specific phrases first, because the first phrase found is the one quoted in explanations.",
+  "concepts": {
+    "one_to_one": {
+      "label": "one-to-one support",
+      "phrases": [
+        "one to one",
+        "one on one",
+        "1 to 1",
+        "1 2 1",
+        "1:1",
+        "individually",
+        "individual"
+      ]
+    },
+    "group_work": {
+      "label": "group activity",
+      "phrases": [
+        "group session",
+        "teach a group",
+        "lead a session",
+        "workshop",
+        "class",
+        "group"
+      ]
+    },
+    "team_work": {
+      "label": "team activity",
+      "phrases": [
+        "small team",
+        "as a team",
+        "teamwork",
+        "team"
+      ]
+    },
+    "digital_support": {
+      "label": "digital support",
+      "phrases": [
+        "get online",
+        "online forms",
+        "online services",
+        "online banking",
+        "smartphone",
+        "computer",
+        "laptop",
+        "tablet",
+        "email",
+        "internet",
+        "website",
+        "app",
+        "technology",
+        "tech",
+        "it support",
+        "digital"
+      ]
+    },
+    "language_support": {
+      "label": "language practice",
+      "phrases": [
+        "practise english",
+        "practice english",
+        "conversation",
+        "english",
+        "language",
+        "esol"
+      ]
+    },
+    "reading_support": {
+      "label": "reading support",
+      "phrases": [
+        "reading",
+        "reader",
+        "literacy",
+        "books"
+      ]
+    },
+    "food_support": {
+      "label": "food support",
+      "phrases": [
+        "food parcel",
+        "food bank",
+        "parcel",
+        "food",
+        "cooking"
+      ]
+    },
+    "hospitality": {
+      "label": "welcoming and hosting",
+      "phrases": [
+        "welcome visitors",
+        "serve refreshments",
+        "café",
+        "cafe",
+        "host",
+        "welcoming"
+      ]
+    },
+    "young_people": {
+      "label": "work with young people",
+      "phrases": [
+        "young readers",
+        "young people",
+        "youth",
+        "children",
+        "kids",
+        "teenager"
+      ]
+    },
+    "adults": {
+      "label": "work with adults",
+      "phrases": [
+        "older people",
+        "adult"
+      ]
+    }
+  },
+  "conflicts": [
+    [
+      "one_to_one",
+      "group_work"
+    ],
+    [
+      "one_to_one",
+      "team_work"
+    ]
+  ]
+}

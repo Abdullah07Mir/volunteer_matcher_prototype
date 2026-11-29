@@ -1,0 +1,89 @@
+{
+  "about": "Fictional records from the TeamKinetic x NTU candidate pack. Each field holds only what the record says. 'when_where' and 'requirement_text' keep the original wording. A null value means the record does not give that fact. 'mode' follows the pack's rule that every entry shown with a distance is in person. A requirement such as 'safeguarding_clearance' is only met when a coordinator has verified the volunteer's credential for that specific role.",
+  "opportunities": [
+    {
+      "id": "digital_access_buddy",
+      "title": "Digital access buddy",
+      "description": "Support adults individually to get online and use everyday services",
+      "when_where": "Wed evening · online",
+      "day": "Wed",
+      "time": "evening",
+      "mode": "online",
+      "distance_miles": null,
+      "requirement_text": "None listed",
+      "requirements": []
+    },
+    {
+      "id": "community_cafe_host",
+      "title": "Community café host",
+      "description": "Welcome visitors and serve refreshments",
+      "when_where": "Tue daytime · 1 mile",
+      "day": "Tue",
+      "time": "daytime",
+      "mode": "in_person",
+      "distance_miles": 1,
+      "requirement_text": "None listed",
+      "requirements": []
+    },
+    {
+      "id": "youth_reading_mentor",
+      "title": "Youth reading mentor",
+      "description": "Support young readers, one to one",
+      "when_where": "Thu evening · 2 miles",
+      "day": "Thu",
+      "time": "evening",
+      "mode": "in_person",
+      "distance_miles": 2,
+      "requirement_text": "Verified safeguarding clearance",
+      "requirements": ["safeguarding_clearance"]
+    },
+    {
+      "id": "food_parcel_packer",
+      "title": "Food parcel packer",
+      "description": "Pack parcels alongside a small team",
+      "when_where": "Tue evening · 2 miles",
+      "day": "Tue",
+      "time": "evening",
+      "mode": "in_person",
+      "distance_miles": 2,
+      "requirement_text": "None listed",
+      "requirements": []
+    },
+    {
+      "id": "conversation_partner",
+      "title": "Conversation partner",
+      "description": "Help adults practise English individually",
+      "when_where": "Mon evening · 5 miles",
+      "day": "Mon",
+      "time": "evening",
+      "mode": "in_person",
+      "distance_miles": 5,
+      "requirement_text": "None listed",
+      "requirements": []
+    },
+    {
+      "id": "form_filling_volunteer",
+      "title": "Form-filling volunteer",
+      "description": "Help people individually with online forms",
+      "when_where": "Thu evening · in person, distance not recorded",
+      "day": "Thu",
+      "time": "evening",
+      "mode": "in_person",
+      "distance_miles": null,
+      "requirement_text": "None listed",
+      "requirements": []
+    },
+    {
+      "id": "digital_skills_facilitator",
+      "title": "Digital skills facilitator",
+      "description": "Lead a group session on smartphone basics",
+      "when_where": "Fri evening · 1 mile",
+      "day": "Fri",
+      "time": "evening",
+      "mode": "in_person",
+      "distance_miles": 1,
+      "requirement_text": "None listed",
+      "requirements": []
+    }
+  ]
+}
