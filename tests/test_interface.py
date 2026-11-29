@@ -42,11 +42,11 @@ class WebForm(unittest.TestCase):
         self.assertEqual(volunteer.credentials[CLEARANCE], "yes")  # what the volunteer says, nothing more
         self.assertEqual(volunteer.preferences[0].weight, 3)
 
-        # The coordinator's tick comes out as a separate restricted record.
-        form = VolunteerForm.from_posted_fields(fields)
-        self.assertEqual([v.role_id for v in form.to_verifications()], ["youth_reading_mentor"])
-        result = match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=form.to_verifications())
-        self.assertEqual(titles(result.shortlist), ["Youth reading mentor"])
+        # A "verified_for" field sent to the page is ignored. The page is the volunteer's
+        # view, so it cannot verify anything. The mentor role still needs a coordinator's check.
+        result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+        self.assertEqual(titles(result.shortlist), [])
+        self.assertEqual(titles(result.to_check), ["Youth reading mentor"])
 
     def test_miles_that_are_not_a_number_are_reported(self):
         form = VolunteerForm.from_posted_fields({"days": ["Mon"], "times": ["evening"], "max_miles": ["abc"]})
@@ -86,7 +86,7 @@ class WebForm(unittest.TestCase):
     def test_blank_form_page_renders(self):
         page = render_page(VolunteerForm(), OPPORTUNITIES, CONCEPTS)
         self.assertIn("Find matches", page)
-        self.assertIn("Youth reading mentor", page)  # offered as a role the clearance can be verified for
+        self.assertNotIn("Coordinator only", page)  # the page is the volunteer's view
 
 
 class TerminalOutput(unittest.TestCase):

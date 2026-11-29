@@ -30,7 +30,7 @@ class MatcherPage(BaseHTTPRequestHandler):
     # Loaded once in main() and shared by every request.
     opportunities = []
     concept_map = None
-    verifications = []  # coordinator-only records, loaded from their own file
+    verifications = []  # coordinator-only records, loaded from their own file, never shown on the page
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -40,7 +40,7 @@ class MatcherPage(BaseHTTPRequestHandler):
 
         case = parse_qs(url.query).get("case", ["A"])[0].upper()
         if case in CASES:
-            form = VolunteerForm.from_case_file(CASES[case], self.verifications)
+            form = VolunteerForm.from_case_file(CASES[case])
             self.send_html(self.page_with_results(form))
         else:
             self.send_html(self.page_without_results(VolunteerForm()))
@@ -74,7 +74,7 @@ class MatcherPage(BaseHTTPRequestHandler):
         volunteer, problems = form.to_volunteer()
         try:
             result = match(volunteer, self.opportunities, self.concept_map,
-                           verifications=form.to_verifications())
+                           verifications=self.verifications)
         except InputError as error:
             problems += error.problems
 

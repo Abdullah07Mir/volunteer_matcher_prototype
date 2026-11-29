@@ -93,16 +93,13 @@ class NeverGuesses(unittest.TestCase):
         self.assertTrue(any("days were left for you" in remark for remark in reading.remarks))
 
     def test_a_clearance_is_never_verified_from_text(self):
-        form = VolunteerForm()
+        form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_b.json")
         form.fill_from(read("My DBS has been verified for the youth reading mentor role."))
         self.assertEqual(form.clearance_held, "yes")
-        self.assertEqual(form.to_verifications(), [])
 
-    def test_text_never_changes_coordinator_records(self):
-        form = VolunteerForm(clearance_verified_for=["youth_reading_mentor"])
-        form.fill_from(read("I don't have a DBS."))
-        self.assertEqual(form.clearance_held, "no")
-        self.assertEqual(form.clearance_verified_for, ["youth_reading_mentor"])
+        volunteer, _ = form.to_volunteer()
+        result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+        self.assertIn("Youth reading mentor", titles(result.to_check))  # still needs a coordinator
 
     def test_unsure_whether_they_have_a_clearance_is_unknown(self):
         self.assertEqual(value(read("I'm not sure whether I have a DBS check.").clearance_held), "unknown")

@@ -17,7 +17,7 @@ from matcher.explain import gaps, note_for_coordinator, reasons_for_volunteer, t
 from matcher.models import DAY_NAMES, IMPORTANCE
 
 from .statement_reader import FIELD_NAMES, StatementReading, describe
-from .web_form import CLEARANCE, CLEARANCE_CHOICES, INTEREST_BOXES, VolunteerForm
+from .web_form import CLEARANCE_CHOICES, INTEREST_BOXES, VolunteerForm
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
 PAGE = Template((TEMPLATES / "page.html").read_text(encoding="utf-8"))
@@ -53,14 +53,7 @@ def render_problems(problems: list[str]) -> str:
 
 # ---- the form --------------------------------------------------------------
 
-def render_form(form: VolunteerForm, opportunities, reading=None) -> str:
-    # Only roles that actually need a clearance can have one verified for them.
-    needs_clearance = [o for o in opportunities if CLEARANCE in o.requirements]
-    verified_for = "".join(
-        checkbox("verified_for", o.id, o.id in form.clearance_verified_for, label=o.title)
-        for o in needs_clearance
-    )
-
+def render_form(form: VolunteerForm, opportunities=(), reading=None) -> str:
     return FORM.substitute(
         volunteer_id=escape(form.volunteer_id),
         statement=escape(form.statement),
@@ -73,7 +66,6 @@ def render_form(form: VolunteerForm, opportunities, reading=None) -> str:
         in_person=checkbox("in_person", "yes", form.in_person, label="in person"),
         max_miles=escape(form.max_miles),
         clearance_held=dropdown("clearance_held", CLEARANCE_CHOICES, form.clearance_held),
-        verified_for=verified_for or "<small>no role needs one</small>",
         interests=_interest_boxes(form.interests),
         compare=checkbox("compare", "yes", form.compare, label="compare with simple search"),
     )

@@ -33,7 +33,7 @@ python run.py                      # Case A, Case B, then what changed between t
 python run.py --case A --compare   # side by side with keyword search and a simple filter
 python run.py --case A --checks    # every hard check, with where each fact came from
 python run.py --profile my.json    # your own volunteer file (copy cases/case_a.json to start)
-python -m unittest discover tests  # 103 tests
+python -m unittest discover tests  # 102 tests
 ```
 
 ## What the two cases give
@@ -142,9 +142,11 @@ The data sits in three separate places, loaded separately:
 |---|---|---|
 | Opportunity records | `data/opportunities.json` | the organisation's listing |
 | Volunteer details | `cases/*.json`, or the form | the volunteer, unchecked |
-| Clearance verifications | `data/restricted/verifications.json`, or the *Coordinator only* section of the form | a coordinator, restricted |
+| Clearance verifications | `data/restricted/verifications.json` | a coordinator, restricted |
 
-To see a verification take effect, add `{"volunteer_id": "case_volunteer", "credential": "safeguarding_clearance", "role_id": "youth_reading_mentor"}` to `data/restricted/verifications.json` and run `python run.py`. The Youth reading mentor moves onto the recommendations, and the volunteer's own file stays unchanged.
+The web page is the volunteer's view. It shows only what a volunteer would enter, including whether they *say* they hold a clearance, and it can never mark a clearance as verified. Coordinator records are read from the restricted file by both `run.py` and `app.py`, and are never shown on the page.
+
+To see a verification take effect, add `{"volunteer_id": "case_volunteer", "credential": "safeguarding_clearance", "role_id": "youth_reading_mentor"}` to `data/restricted/verifications.json`, then run `python run.py` (or restart `python app.py` and load a case). The Youth reading mentor moves onto the recommendations, and the volunteer's own file stays unchanged.
 
 ## Limits
 
