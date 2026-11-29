@@ -50,7 +50,7 @@ class WebForm(unittest.TestCase):
     def test_miles_that_are_not_a_number_are_reported(self):
         form = VolunteerForm.from_posted_fields({"days": ["Mon"], "times": ["evening"], "max_miles": ["abc"]})
         _, problems = form.to_volunteer()
-        self.assertIn("must be a number", problems[0])
+        self.assertIn("should be a number", problems[0])
 
     def test_problems_are_shown_on_the_page(self):
         form = VolunteerForm.from_posted_fields({"times": ["evening"]})  # no days, no way to volunteer
@@ -59,7 +59,7 @@ class WebForm(unittest.TestCase):
             match(volunteer, OPPORTUNITIES, CONCEPTS)
 
         page = render_page(form, OPPORTUNITIES, CONCEPTS, problems=raised.exception.problems)
-        self.assertIn("Please fix the following", page)
+        self.assertIn("Something needs fixing", page)
         self.assertIn("Choose at least one day", page)
 
     def test_typed_text_is_escaped_on_the_page(self):
@@ -77,7 +77,7 @@ class WebForm(unittest.TestCase):
         form.fill_from(reading)
 
         page = render_page(form, OPPORTUNITIES, CONCEPTS, reading=reading)
-        self.assertIn("Read from the text", page)
+        self.assertIn("picked up from the text", page)
         self.assertIn("cannot volunteer online", page)
         self.assertIn('name="note"', page)
         self.assertNotIn("<h2>Recommended</h2>", page)  # nothing is matched until the person checks
@@ -87,9 +87,9 @@ class WebForm(unittest.TestCase):
         result = match(case("A"), OPPORTUNITIES, CONCEPTS)
         page = render_page(VolunteerForm(), OPPORTUNITIES, CONCEPTS, result=result,
                            comparisons=compare_with_simple_search(result, OPPORTUNITIES))
-        self.assertIn("Counts how many of the volunteer", page)
+        self.assertIn("Ranks roles by how many of the volunteer", page)
         self.assertIn("Friday evening, 1 mile", page)
-        self.assertIn("shares the words: one, support", page)
+        self.assertIn("matching words: one, support", page)
 
     def test_blank_form_page_renders(self):
         page = render_page(VolunteerForm(), OPPORTUNITIES, CONCEPTS)

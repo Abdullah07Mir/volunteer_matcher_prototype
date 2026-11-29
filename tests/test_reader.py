@@ -146,7 +146,7 @@ class ShownToThePerson(unittest.TestCase):
     def test_values_have_source_words(self):
         reading = read(CASE_A_STATEMENT)
         self.assertEqual(reading.max_miles.words, "I can't travel more than three miles")
-        self.assertTrue(any("'Online is fine' was read as: can volunteer online" in note.text for note in reading.notes()))
+        self.assertTrue(any("'Online is fine' was read as can volunteer online" in note.text for note in reading.notes()))
 
     def test_readings_are_carried_into_the_result_notes(self):
         form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
@@ -285,6 +285,6 @@ class NotesAreNotRepeated(unittest.TestCase):
 
     def test_results_group_the_notes(self):
         result = match(case("A"), OPPORTUNITIES, CONCEPTS)
-        self.assertTrue(any("never taken as verified" in rule for rule in result.rules))
+        self.assertTrue(any("saying they have one is not enough" in rule for rule in result.rules))
         self.assertTrue(result.input_notes)
         self.assertTrue(result.interest_notes)

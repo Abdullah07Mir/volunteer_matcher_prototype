@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import textwrap
 
-from matcher.baselines import MATCHER_HOW
+from matcher.baselines import MATCHER_HOW, also_check_first
 from matcher.changes import input_changes, role_changes
 from matcher.explain import gaps, note_for_coordinator, reasons_for_volunteer, tier_label, why_left_out
 
@@ -29,20 +29,19 @@ def format_comparison(result, comparisons) -> str:
         columns.append([pick.opportunity.title for pick in comparison.picks])
 
     lines = ["-" * WIDTH, f"COMPARISON: {result.volunteer.name}", ""]
-    lines += wrap("The same volunteer, run through three ways of choosing roles:")
+    lines += wrap("The same volunteer run through this matcher and two simpler methods:")
     lines += wrap(f"This matcher: {MATCHER_HOW}", first="  - ", rest="    ")
     for comparison in comparisons:
         lines += wrap(f"{comparison.name}: {comparison.how}", first="  - ", rest="    ")
     lines.append("")
     lines += _table(headings, columns)
     if result.to_check:
-        names = ", ".join(c.opportunity.title for c in result.to_check)
-        lines += [""] + wrap(f"This matcher also lists to check first: {names}.", first="  ", rest="  ")
+        lines += [""] + wrap(also_check_first(result), first="  ", rest="  ")
 
     for comparison in comparisons:
         lines += ["", f"{comparison.name}:"]
         for pick in comparison.picks:
-            lines += wrap(f"{pick.opportunity.title}: {pick.reason}", first="  picked  ", rest="          ")
+            lines += wrap(f"{pick.opportunity.title} ({pick.reason})", first="  picked  ", rest="          ")
         for note in comparison.notes:
             lines += wrap(note, first="  note    ", rest="          ")
 
@@ -92,7 +91,7 @@ def _recommended_section(result, show_checks: bool) -> list[str]:
 def _to_check_section(result, show_checks: bool) -> list[str]:
     if not result.to_check:
         return []
-    lines = ["CHECK FIRST: could suit, but something needs confirming before a referral"]
+    lines = ["CHECK FIRST (might suit, but something has to be confirmed before a referral)"]
     for candidate in result.to_check:
         lines += _candidate_block("-", candidate, show_checks)
     return lines
@@ -124,7 +123,7 @@ def _others_section(result, show_checks: bool) -> list[str]:
 
 def _assumptions_section(result) -> list[str]:
     groups = [
-        ("Rules the matcher always follows", result.rules),
+        ("Rules used for every volunteer", result.rules),
         ("How the input was entered", result.input_notes),
         ("How the interests were read", result.interest_notes),
     ]
@@ -139,7 +138,7 @@ def _assumptions_section(result) -> list[str]:
 
 
 def _check_lines(candidate) -> list[str]:
-    lines = [f"      fit score {candidate.fit.score:g} (share of the volunteer's interest weight matched)",
+    lines = [f"      fit score {candidate.fit.score:g} (how much of what the volunteer asked for this role covers)",
              "      checks:"]
     for check in candidate.checks:
         text = f"{check.name}: {check.detail} (from {check.source})"

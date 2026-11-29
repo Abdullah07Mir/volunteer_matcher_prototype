@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from .shortlist import Candidate, MatchResult, Tier
+from .explain import short_reason
+from .matching import Candidate, MatchResult, Tier
 
 
 def input_changes(before: MatchResult, after: MatchResult) -> list[str]:
@@ -35,7 +36,7 @@ def role_changes(before: MatchResult, after: MatchResult) -> tuple[list[str], li
         if old_place == new_place:
             unchanged.append(f"{old.opportunity.title} ({new_place})")
         else:
-            moved.append(f"{old.opportunity.title}: {old_place} -> {new_place}. {_reason(old, new)}")
+            moved.append(f"{old.opportunity.title}: {old_place} -> {new_place}. {_reason(old, new, after.volunteer)}")
 
     return moved, unchanged
 
@@ -51,17 +52,18 @@ def place(result: MatchResult, candidate: Candidate) -> str:
     return candidate.tier
 
 
-def _reason(old: Candidate, new: Candidate) -> str:
+def _reason(old: Candidate, new: Candidate, new_volunteer) -> str:
     old_checks = {check.name: check for check in old.checks}
     for check in new.checks:
         previous = old_checks.get(check.name)
         if previous is None or previous.status != check.status:
-            return f"Why: {check.detail}"
+            reason = short_reason(check, new.opportunity, new_volunteer)
+            return f"Why: {reason[0].upper()}{reason[1:]}."
 
     if old.fit.score != new.fit.score:
         return f"Why: its fit changed from {old.fit.score:g} to {new.fit.score:g}."
 
-    return "Its own checks and fit did not change. It moved because other roles moved."
+    return "Nothing about this role changed. It moved because other roles did."
 
 
 def _in_order(result: MatchResult) -> list[Candidate]:

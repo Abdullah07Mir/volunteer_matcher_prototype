@@ -1,6 +1,6 @@
 # Volunteer matcher
 
-Prototype for the TeamKinetic / NTU KTP exercise. Takes a volunteer's details and the 7 fictional opportunity records from the candidate pack, and returns up to 3 recommendations with a reason for each. Roles that could suit but need something confirmed first are listed separately, and every other role is shown with the reason it was left out.
+Prototype for the TeamKinetic / NTU KTP exercise. It takes a volunteer's details and the 7 fictional opportunity records from the candidate pack and returns up to 3 recommendations, each with a reason. Roles that might suit but need something confirmed first are listed separately. Every other role is shown with the reason it was left out.
 
 Python 3.8+, standard library only. No installs, accounts or API keys. On Windows use `py` instead of `python` if needed.
 
@@ -14,9 +14,9 @@ Web page:
 python app.py
 ```
 
-Opens http://localhost:8000. Load Case A or Case B (or start blank), then either describe the volunteer in your own words and press **Fill in the form from this text**, or fill in the fields directly, or both. Nothing is matched until you press **Find matches**, so you can check what was read first. Tick *compare with simple search* to see the comparison.
+This opens http://localhost:8000. Load Case A or Case B, or start with an empty form. You can paste what the volunteer said and press **Fill the form from this text**, fill in the fields yourself, or do both. Nothing is matched until you press **Find matches**, so you can check what was read first. Tick *also compare with simple search* to see the comparison.
 
-To get Case B from Case A: load Case A, replace the text with *"I can no longer volunteer online."*, fill in the form from it, then find matches. Only the online box changes.
+To get Case B from Case A, load Case A, replace the text with *"I can no longer volunteer online."*, fill the form from it and press Find matches. Only the online box changes.
 
 Terminal:
 
@@ -25,7 +25,7 @@ python run.py                      # both cases, then what changed between them
 python run.py --case A --compare   # compare with keyword search and a simple filter
 python run.py --case A --checks    # show every check and where each fact came from
 python run.py --profile my.json    # your own volunteer (copy cases/case_a.json)
-python -m unittest discover tests  # 113 tests
+python -m unittest discover tests  # 114 tests
 ```
 
 ## Results for the two cases
@@ -42,10 +42,10 @@ In the input:
   - Can volunteer online: yes -> no
 
 In the result:
-  - Digital access buddy: recommended #1 -> excluded. Why: Online only, and
-    you need an in-person role.
-  - Digital skills facilitator: recommended #2 -> recommended #1. Its own
-    checks and fit did not change. It moved because other roles moved.
+  - Digital access buddy: recommended #1 -> excluded. Why: It's online only
+    and the volunteer can't do online.
+  - Digital skills facilitator: recommended #2 -> recommended #1. Nothing
+    about this role changed. It moved because other roles did.
 ```
 
 ## How it works
@@ -57,25 +57,25 @@ In the result:
 5. Give each role a tier: strong fit, weaker but viable, unconfirmed, possible but not a match, or excluded.
 6. Recommend up to 3 confirmed roles, best fit first. Unconfirmed ones go under "check first".
 
-Every result lists its assumptions: the fixed rules, how the input was entered, and how each interest was read.
+Every result lists its assumptions under three headings: the rules used for every volunteer, how the input was entered and how each interest was read.
 
 ## Files
 
 ```
 app.py, run.py              web page and terminal
 data/opportunities.json     the 7 records (when_where and requirement_text keep the original wording)
-data/concepts.json          phrases for each concept - our interpretation, not part of the records
+data/concepts.json          phrases for each concept (our reading, not part of the records)
 data/restricted/            coordinator clearance verifications, kept apart from volunteer details
 cases/                      Case A and Case B
 
 matcher/                    all the matching logic, no I/O
   models.py                 data classes and loading
   validation.py             input checks
-  concepts.py, interests.py reading text into concepts
+  concepts.py               reading listings and interests into concepts
   checks.py                 hard checks
   fit.py                    interest score
-  shortlist.py              tiers, ranking and match()
-  explain.py                text for the volunteer and the coordinator
+  matching.py               tiers, ranking and match()
+  explain.py                explanation text for the volunteer and the coordinator
   changes.py                what changed between two results
   baselines.py              keyword search and simple filter for the comparison
   restricted.py             coordinator verifications
@@ -96,5 +96,5 @@ A safeguarding clearance only counts once a coordinator has verified it for that
 
 - The concept map only knows the phrases in `data/concepts.json`. Unreadable interests are reported, not ignored.
 - Negative wording is handled simply, so some sentences will be misread. Every reading is shown so it can be corrected.
-- The statement reader works on patterns, so it won't understand everything. It only fills the form, it never runs the match itself.
+- The statement reader works on patterns, so it won't understand everything. It only fills in the form and never runs the match itself.
 - The tests check the logic does what it should. They can't show the results are what real volunteers or coordinators would choose.

@@ -98,7 +98,7 @@ class VolunteerForm:
             try:
                 max_miles = float(self.max_miles)
             except ValueError:
-                problems.append(f"Furthest travel must be a number of miles, or left empty. Got '{self.max_miles}'.")
+                problems.append(f"Furthest travel should be a number of miles, or left blank. You entered '{self.max_miles}'.")
 
         credentials = {}
         if self.clearance_held != "not_said":
@@ -119,7 +119,6 @@ class VolunteerForm:
             "notes": [note.text for note in self.notes] or ["Entered directly in the form."],
         })
         return volunteer, problems
-
 
     def fill_from(self, reading: StatementReading) -> None:
         """Copy in what the reading found and leave the other fields as they are."""

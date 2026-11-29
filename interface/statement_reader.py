@@ -49,8 +49,8 @@ LOW_WORDS = ["maybe", "not essential", "don't mind", "not fussed"]
 FIELD_NAMES = {
     "days": "days free",
     "times": "times free",
-    "online_ok": "whether they can volunteer online",
-    "in_person_ok": "whether they can volunteer in person",
+    "online_ok": "online",
+    "in_person_ok": "in person",
     "max_miles": "furthest travel",
     "clearance_held": "safeguarding clearance",
     "interests": "interests",
@@ -94,15 +94,15 @@ class StatementReading:
         notes = []
         for words, names in fields_by_words.items():
             meaning = " and ".join(describe(name, getattr(self, name).value) for name in names)
-            notes.append(Note(tuple(names), f"From the statement, '{words}' was read as: {meaning}."))
+            notes.append(Note(tuple(names), f"'{words}' was read as {meaning}."))
 
         # interests are listed elsewhere, so only note why one got less weight
         for interest in self.interests:
             text, importance = interest.value
             cue = importance_cue(interest.words)
             if cue:
-                notes.append(Note(("interests",), f"From the statement, '{cue}' was read as lowering "
-                                                  f"the importance of '{text}' to {importance}."))
+                notes.append(Note(("interests",), f"'{text}' was set to {importance} importance "
+                                                  f"because of the word '{cue}'."))
 
         return notes
 
@@ -131,7 +131,6 @@ def split_into_clauses(statement: str) -> list[str]:
     return clauses
 
 
-
 def _read_days_and_times(clauses: list[str], reading: StatementReading) -> None:
     free_days, not_days, day_words = [], [], []
     free_times, not_times, time_words = [], [], []
@@ -156,13 +155,13 @@ def _read_days_and_times(clauses: list[str], reading: StatementReading) -> None:
     if days:
         reading.days = Found(days, "; ".join(day_words))
     elif not_days:
-        reading.remarks.append("The statement says which days do not work, but not which days do, so days were left for you to fill in.")
+        reading.remarks.append("The text says which days don't work but not which days do, so the days were left for you.")
 
     times = [t for t in ["daytime", "evening"] if t in free_times and t not in not_times]
     if times:
         reading.times = Found(times, "; ".join(time_words))
     elif not_times:
-        reading.remarks.append("The statement says which times do not work, but not which times do, so times were left for you to fill in.")
+        reading.remarks.append("The text says which times don't work but not which times do, so the times were left for you.")
 
 
 def _days_in(text: str) -> list[str]:
@@ -206,7 +205,6 @@ def _times_in(text: str) -> list[str]:
     if re.search(r"\bany ?time\b|\ball day\b", text):
         times += ["daytime", "evening"]
     return times
-
 
 
 def _read_online_and_in_person(clauses: list[str], reading: StatementReading) -> None:
@@ -280,7 +278,6 @@ def _miles_in(text: str) -> Optional[float]:
     return float(number) if number[0].isdigit() else float(NUMBER_WORDS[number])
 
 
-
 def _read_clearance(clauses: list[str], reading: StatementReading) -> None:
     for clause in clauses:
         text = clause.lower()
@@ -305,10 +302,9 @@ def _read_clearance(clauses: list[str], reading: StatementReading) -> None:
 
         reading.clearance_held = Found(held, clause)
         reading.remarks.append(
-            "A clearance is never marked as verified from the statement. Only a coordinator can verify it for a role."
+            "The clearance is recorded only as what the volunteer says. A coordinator still has to verify it for each role."
         )
         return
-
 
 
 def _read_interests(clauses: list[str], concept_map: ConceptMap, reading: StatementReading) -> None:
@@ -345,7 +341,6 @@ def _tidy_interest(clause: str) -> str:
     for word in MEDIUM_WORDS + LOW_WORDS:
         text = re.sub(rf"\b{re.escape(word)}\b\s*", "", text, flags=re.IGNORECASE)
     return text.strip() or clause.strip()
-
 
 
 def _split_at_negative(text: str) -> tuple[str, str]:

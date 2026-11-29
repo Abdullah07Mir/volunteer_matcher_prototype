@@ -24,7 +24,7 @@ from .models import (
     volunteer_from_dict,
 )
 from .restricted import Verification, load_verifications
-from .shortlist import MAX_RECOMMENDATIONS, Candidate, MatchResult, Settings, Tier, match
+from .matching import MAX_RECOMMENDATIONS, Candidate, MatchResult, Settings, Tier, match
 
 __all__ = [
     "MAX_RECOMMENDATIONS",

@@ -55,7 +55,7 @@ class MatcherPage(BaseHTTPRequestHandler):
     def page_after_reading(self, form: VolunteerForm) -> str:
         # fill the form only - matching waits until the person has checked it
         if not form.statement:
-            problem = "Write something in the box first, then press Fill in the form from this text."
+            problem = "Write something in the box first, then press Fill the form from this text."
             return self.page_with_problems(form, [problem])
 
         reading = read_statement(form.statement, self.concept_map)

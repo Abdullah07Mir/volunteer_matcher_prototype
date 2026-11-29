@@ -7,7 +7,7 @@ from pathlib import Path
 from string import Template
 
 from matcher import Tier
-from matcher.baselines import MATCHER_HOW
+from matcher.baselines import MATCHER_HOW, also_check_first
 from matcher.checks import miles
 from matcher.explain import gaps, note_for_coordinator, reasons_for_volunteer, tier_label, why_left_out
 from matcher.models import DAY_NAMES, IMPORTANCE
@@ -42,9 +42,7 @@ def render_page(form: VolunteerForm, opportunities, concept_map,
 
 def render_problems(problems: list[str]) -> str:
     items = "".join(f"<li>{escape(problem)}</li>" for problem in problems)
-    return f'<div class="problems"><strong>Please fix the following, then press Find matches again:</strong><ul>{items}</ul></div>'
-
-
+    return f'<div class="problems"><strong>Something needs fixing before matching:</strong><ul>{items}</ul></div>'
 
 
 def render_form(form: VolunteerForm, opportunities=(), reading=None) -> str:
@@ -61,7 +59,7 @@ def render_form(form: VolunteerForm, opportunities=(), reading=None) -> str:
         max_miles=escape(form.max_miles),
         clearance_held=dropdown("clearance_held", CLEARANCE_CHOICES, form.clearance_held),
         interests=_interest_boxes(form.interests),
-        compare=checkbox("compare", "yes", form.compare, label="compare with simple search"),
+        compare=checkbox("compare", "yes", form.compare, label="also compare with simple search"),
     )
 
 
@@ -102,15 +100,16 @@ def render_reading(reading: StatementReading) -> str:
         rows.append(f"<tr><td>Interest</td><td>{escape(text)} ({escape(importance)} importance)</td>"
                     f"<td>&ldquo;{escape(interest.words)}&rdquo;</td></tr>")
 
-    parts = ['<div class="reading">', "<strong>Read from the text. Please check the fields below, then press Find matches.</strong>"]
+    parts = ['<div class="reading">', "<strong>This is what was picked up from the text. "
+             "Check the form below, then press Find matches.</strong>"]
     if rows:
-        parts.append("<table><tr><th>Field</th><th>Filled in as</th><th>From the words</th></tr>" + "".join(rows) + "</table>")
+        parts.append("<table><tr><th>Field</th><th>Set to</th><th>Taken from</th></tr>" + "".join(rows) + "</table>")
     else:
-        parts.append("<p>Nothing in the text could be read into the form.</p>")
+        parts.append("<p>Nothing in the text matched a form field.</p>")
 
     missing = reading.not_found()
     if missing:
-        parts.append(f"<p>Not mentioned in the text, so left as they were: {escape(', '.join(missing))}.</p>")
+        parts.append(f"<p>Not in the text, so left unchanged: {escape(', '.join(missing))}.</p>")
     for remark in reading.remarks:
         parts.append(f"<p>{escape(remark)}</p>")
 
@@ -134,7 +133,6 @@ def dropdown(name: str, choices: dict, chosen: str) -> str:
     return f'<select name="{name}">' + "".join(options) + "</select>"
 
 
-
 def render_results(result, comparisons=None) -> str:
     parts = ['<section class="results">', "<h2>Recommended</h2>"]
     parts += [f'<p class="summary">{escape(line)}</p>' for line in result.summary]
@@ -144,11 +142,11 @@ def render_results(result, comparisons=None) -> str:
         parts += [_card(candidate) for candidate in result.shortlist]
         parts.append("</ol>")
     else:
-        parts.append("<p><em>No role can be recommended on confirmed information.</em></p>")
+        parts.append("<p><em>No role can be recommended yet.</em></p>")
 
     if result.to_check:
         parts.append("<h2>Check first</h2>")
-        parts.append("<p>These could suit, but something needs confirming before a referral.</p>")
+        parts.append("<p>These might suit, but something has to be confirmed before the volunteer is referred.</p>")
         parts.append('<ul class="cards check-first">')
         parts += [_card(candidate) for candidate in result.to_check]
         parts.append("</ul>")
@@ -190,10 +188,11 @@ def _checks_table(candidate) -> str:
             f"<td>{escape(check.detail)}</td><td>{escape(check.source)}</td></tr>"
         )
     return (
-        "<details><summary>Every check</summary>"
-        f"<p>Fit score {candidate.fit.score:g}: the share of the volunteer's interest weight this role matches.</p>"
+        "<details><summary>Show every check</summary>"
+        f"<p>Fit score {candidate.fit.score:g} (how much of what the volunteer asked for this role covers, "
+        "weighted by importance, from 0 to 1).</p>"
         "<table>"
-        "<tr><th>Check</th><th>Result</th><th>Detail</th><th>Fact from</th></tr>"
+        "<tr><th>Check</th><th>Result</th><th>Detail</th><th>Source</th></tr>"
         + "".join(rows)
         + "</table></details>"
     )
@@ -218,7 +217,7 @@ def _others_table(others) -> str:
 
 def _assumptions(result) -> str:
     groups = [
-        ("Rules the matcher always follows", result.rules),
+        ("Rules used for every volunteer", result.rules),
         ("How the input was entered", result.input_notes),
         ("How the interests were read", result.interest_notes),
     ]
@@ -251,10 +250,8 @@ def _comparison_table(result, comparisons) -> str:
                 cells += "<td>-</td>"
         rows.append(f"<tr><td>{i + 1}</td>{cells}</tr>")
 
-    also = ""
-    if result.to_check:
-        names = ", ".join(c.opportunity.title for c in result.to_check)
-        also = f"<p>This matcher also lists to check first: {escape(names)}.</p>"
+    also = also_check_first(result)
+    also = f"<p>{escape(also)}</p>" if also else ""
 
     notes = []
     for comparison in comparisons:
@@ -262,16 +259,15 @@ def _comparison_table(result, comparisons) -> str:
         notes.append(f"<h4>{escape(comparison.name)}</h4><ul>{items}</ul>")
 
     return (
-        "<h2>Compared with simple search</h2>"
-        "<p>The same volunteer, run through three ways of choosing roles. "
-        "Each column shows what that method would suggest, and why.</p>"
+        "<h2>Comparison with simple search</h2>"
+        "<p>The same volunteer run through this matcher and two simpler methods. "
+        "Under each role is the reason that method picked it.</p>"
         f"<ul>{how}</ul>"
         f"<table><tr><th>#</th>{header}</tr>{''.join(rows)}</table>"
         + also
-        + "<h3>Where the simple searches go wrong</h3>"
+        + "<h3>What the simpler methods get wrong</h3>"
         + "".join(notes)
     )
-
 
 
 def render_records(opportunities, concept_map) -> str:
@@ -287,9 +283,9 @@ def render_records(opportunities, concept_map) -> str:
         )
 
     return (
-        '<details class="records"><summary>Opportunity records and the tags read from them</summary>'
-        "<p>The first four columns are what each record says. The last column is our reading of "
-        "the text, from data/concepts.json, and is not part of the record.</p>"
+        '<details class="records"><summary>The opportunity records, and the tags read from them</summary>'
+        "<p>The first four columns come straight from the records. The last column is how the matcher "
+        "reads each listing (using data/concepts.json). It isn't part of the record.</p>"
         "<table><tr><th>Role</th><th>What it involves</th><th>When and where</th>"
         "<th>Requirement</th><th>Tags we read</th></tr>"
         + "".join(rows)

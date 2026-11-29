@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .concepts import ConceptMap
-from .interests import Interest
+from .concepts import Interest
 
 
 @dataclass

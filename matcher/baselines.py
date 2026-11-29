@@ -6,8 +6,9 @@ import re
 from dataclasses import dataclass, field
 
 from .checks import miles
+from .explain import join_with_and, short_reason
 from .models import DAY_NAMES, Opportunity, Volunteer
-from .shortlist import MatchResult, Tier
+from .matching import MatchResult, Tier
 
 COMMON_WORDS = {
     "a", "an", "and", "the", "to", "of", "in", "on", "at", "for", "with", "by",
@@ -30,8 +31,8 @@ class Comparison:
     notes: list[str] = field(default_factory=list)
 
 
-MATCHER_HOW = ("Reads meaning, checks requirements before ranking, and keeps roles with "
-               "something still to confirm in a separate check-first list.")
+MATCHER_HOW = ("Checks days, travel and requirements first, then ranks what is left by interests, "
+               "using the concept map. Roles with something unconfirmed go in a separate list.")
 
 
 def keyword_search(opportunities: list[Opportunity], volunteer: Volunteer, limit: int = 3) -> list[BaselinePick]:
@@ -47,7 +48,7 @@ def keyword_search(opportunities: list[Opportunity], volunteer: Volunteer, limit
     found.sort(key=lambda pair: len(pair[1]), reverse=True)
 
     return [
-        BaselinePick(opportunity, "shares the words: " + ", ".join(shared))
+        BaselinePick(opportunity, "matching words: " + ", ".join(shared))
         for opportunity, shared in found[:limit]
     ]
 
@@ -77,14 +78,14 @@ def compare_with_simple_search(result: MatchResult, opportunities: list[Opportun
     comparisons = [
         Comparison(
             "Keyword search",
-            "Counts how many of the volunteer's words appear in each listing. "
-            "Doesn't understand meaning or check requirements.",
+            "Ranks roles by how many of the volunteer's words appear in the listing. "
+            "It doesn't know what the words mean and never looks at requirements.",
             keyword_search(opportunities, result.volunteer, limit),
         ),
         Comparison(
             "Time and distance filter",
-            "Keeps roles at a time the volunteer is free and within their travel distance. "
-            "Ignores interests and requirements, and drops roles with no recorded distance.",
+            "Keeps any role at a time the volunteer is free and within their travel distance, "
+            "nearest first. Interests and requirements are ignored, and a role with no distance is dropped.",
             time_and_distance_filter(opportunities, result.volunteer, limit),
         ),
     ]
@@ -110,6 +111,7 @@ def _distance_if_reachable(opportunity: Opportunity, volunteer: Volunteer):
 def _differences(comparison: Comparison, result: MatchResult) -> list[str]:
     notes = []
     picked_ids = set()
+    volunteer = result.volunteer
 
     for pick in comparison.picks:
         candidate = result.find(pick.opportunity.id)
@@ -117,23 +119,32 @@ def _differences(comparison: Comparison, result: MatchResult) -> list[str]:
         title = candidate.opportunity.title
 
         if candidate.tier == Tier.EXCLUDED:
-            notes.append(f"Suggests {title}, which fails a hard check: {candidate.failed_checks[0].detail}")
+            why = short_reason(candidate.failed_checks[0], candidate.opportunity, volunteer)
+            notes.append(f"Suggests {title}, but {why}.")
         elif candidate.tier == Tier.NO_MATCH:
-            notes.append(f"Suggests {title}, which matches nothing the volunteer asked for.")
+            notes.append(f"Suggests {title}, which has nothing the volunteer asked for.")
         elif candidate.open_questions:
-            notes.append(f"Suggests {title} with no warning. Still open: {candidate.open_questions[0].detail}")
+            why = short_reason(candidate.open_questions[0], candidate.opportunity, volunteer)
+            notes.append(f"Suggests {title} without any warning, but {why}.")
 
     for candidate in result.shortlist:
         if candidate.opportunity.id not in picked_ids:
-            notes.append(f"Does not find {candidate.opportunity.title}, which this matcher recommends.")
+            notes.append(f"Misses {candidate.opportunity.title}, which this matcher recommends.")
 
     for candidate in result.to_check:
         if candidate.opportunity.id not in picked_ids:
-            notes.append(f"Never mentions {candidate.opportunity.title}, which this matcher flags to check first.")
+            notes.append(f"Leaves out {candidate.opportunity.title}, which this matcher puts under Check first.")
 
     if not notes:
-        notes.append("Same picks as this matcher, though without reasons or checks.")
+        notes.append("Same roles as this matcher, but with no reasons and no checks.")
     return notes
+
+
+def also_check_first(result: MatchResult) -> str:
+    if not result.to_check:
+        return ""
+    names = join_with_and([c.opportunity.title for c in result.to_check])
+    return f"This matcher also puts {names} under Check first."
 
 
 def _words(text: str) -> set[str]:

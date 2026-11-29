@@ -12,9 +12,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .checks import run_all_checks
-from .concepts import ConceptMap
+from .concepts import ConceptMap, read_interests
 from .fit import Fit, score_fit
-from .interests import read_interests
 from .models import FAIL, UNKNOWN, Check, InputError, Opportunity, Volunteer
 from .restricted import Verification, verified_for
 from .validation import problems_with_opportunities, problems_with_verifications, problems_with_volunteer
@@ -34,19 +33,17 @@ class Tier:
 
 # Shown with every result, so the assumptions are visible
 RULES = [
-    "A missing fact is treated as unknown. It never counts as a pass or a fail.",
-    "Only roles with nothing left to confirm are recommended. Roles that could suit "
-    "but need something checked are listed separately.",
-    "A role listed as online needs no travel, so distance is not checked for it.",
-    "Distances are used exactly as the records give them, measured from the volunteer's location. "
-    "A role shown with a distance is treated as in person, as the candidate pack states.",
-    "Where a record lists no requirement, the record is taken as it stands. "
-    "That does not prove no check applies.",
-    "A safeguarding clearance only counts once a coordinator has verified it for that role. "
-    "It is never taken as verified from what the volunteer says.",
-    "Activity tags such as 'one-to-one support' come from data/concepts.json. They are our reading "
-    "of the listing text, not part of the record, so they only affect ranking. Whether a role is "
-    "possible is decided by recorded facts alone.",
+    "If a fact is missing, it is shown as unknown. A missing fact never counts as a pass or a fail.",
+    "Only roles with nothing left to confirm are recommended. Roles that might suit but need "
+    "something checked are listed separately.",
+    "Online roles need no travel, so distance is not checked for them.",
+    "Distances are used as the records give them, from the volunteer's location. Any role with a "
+    "distance is treated as in person, as the candidate pack says.",
+    "If a record lists no requirement, no requirement is checked. The coordinator may still know of one.",
+    "A safeguarding clearance only counts once a coordinator has verified it for that role. The "
+    "volunteer saying they have one is not enough.",
+    "Activity tags such as 'one-to-one support' come from data/concepts.json, not from the records. "
+    "They are only used for ranking. Whether a role is possible depends on recorded facts only.",
 ]
 
 
@@ -218,11 +215,11 @@ def summarise(shortlist, to_check, candidates, settings) -> list[str]:
     ]
 
     if not shortlist:
-        lines.append("No role can be recommended on confirmed information.")
+        lines.append("No role can be recommended from what is confirmed so far.")
     elif len(shortlist) < settings.max_results:
         lines.append(
-            f"Only {len(shortlist)} role{'s' if len(shortlist) > 1 else ''} can be recommended on "
-            f"confirmed information, so fewer than {settings.max_results} are shown."
+            f"Only {len(shortlist)} role{'s' if len(shortlist) > 1 else ''} can be recommended from "
+            f"what is confirmed so far, so fewer than {settings.max_results} are shown."
         )
 
     strong_but_unconfirmed = [c for c in to_check if c.fit_level == "strong"]
@@ -242,7 +239,7 @@ def _empty_reasons(candidates, tiers) -> list[str]:
     first_reasons = Counter(c.failed_checks[0].name for c in candidates if c.tier == Tier.EXCLUDED)
     if first_reasons:
         detail = ", ".join(f"{name} {count}" for name, count in first_reasons.most_common())
-        lines.append(f"Roles ruled out by a hard check, by first reason: {detail}.")
+        lines.append(f"Why roles were ruled out (first failed check): {detail}.")
 
     if tiers[Tier.NO_MATCH]:
         lines.append("Some roles are possible but match nothing the volunteer asked for.")

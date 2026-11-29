@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from .models import PASS
-from .shortlist import Candidate, Tier
+from .checks import miles
+from .models import FAIL, PASS, Check, Opportunity, Volunteer
+from .matching import Candidate, Tier
 
 
 def tier_label(candidate: Candidate) -> str:
     if candidate.tier != Tier.UNCONFIRMED:
         return candidate.tier
     if candidate.fit_level == "strong":
-        return "unconfirmed: strong fit if confirmed"
-    return "unconfirmed: partial fit if confirmed"
+        return "unconfirmed (would be a strong fit)"
+    return "unconfirmed (would be a partial fit)"
 
 
 def reasons_for_volunteer(candidate: Candidate) -> str:
@@ -85,6 +86,44 @@ def _no_match_reason(candidate: Candidate) -> str:
         text += " " + " ".join(check.detail for check in candidate.open_questions)
 
     return text
+
+
+def short_reason(check: Check, opportunity: Opportunity, volunteer: Volunteer) -> str:
+    # The check details talk to the volunteer ("your 3 mile limit"). This is the
+    # same thing in a few words about the volunteer, for the comparison and for
+    # "what changed".
+    if check.name == "availability":
+        if check.status == PASS:
+            return "the volunteer is free at that time"
+        if check.status == FAIL:
+            return "it runs when the volunteer is not free"
+        return "the record doesn't say when it runs"
+
+    if check.name == "location":
+        if check.status == PASS:
+            if opportunity.mode == "online":
+                return "it's online, so there's no travel"
+            return f"it's {miles(opportunity.distance_miles)} away, within the volunteer's limit"
+        if check.status == FAIL:
+            if opportunity.mode == "online":
+                return "it's online only and the volunteer can't do online"
+            if not volunteer.in_person_ok:
+                return "it's in person and the volunteer can only do online"
+            return f"it's {miles(opportunity.distance_miles)} away, further than the volunteer can travel"
+        if opportunity.mode is None:
+            return "the record doesn't say if it's online or in person"
+        if volunteer.max_travel_miles is None:
+            return "the volunteer hasn't said how far they can travel"
+        return "the record doesn't give a distance"
+
+    label = check.name.replace("requirement: ", "")
+    if check.name == "requirements":
+        return "the record lists no extra requirement"
+    if check.status == PASS:
+        return f"the volunteer's {label} has been verified for this role"
+    if check.status == FAIL:
+        return f"it needs a {label} and the volunteer doesn't have one"
+    return f"the volunteer's {label} hasn't been confirmed for this role"
 
 
 def join_with_and(items: list[str]) -> str:

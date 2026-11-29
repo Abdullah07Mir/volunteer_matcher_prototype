@@ -12,7 +12,7 @@ from helpers import CLEARANCE, CONCEPTS, OPPORTUNITIES, PROJECT, case, opportuni
 from matcher import Opportunity, Preference, Settings, Tier, Verification, match
 from matcher.baselines import keyword_search, time_and_distance_filter
 from matcher.checks import check_location, check_requirements
-from matcher.interests import read_interests
+from matcher.concepts import read_interests
 from matcher.models import FAIL, PASS, UNKNOWN
 
 
@@ -46,7 +46,7 @@ class TheTwoCases(unittest.TestCase):
 
     def test_case_b_explains_why_fewer_than_three(self):
         summary = " ".join(match(case("B"), OPPORTUNITIES, CONCEPTS).summary)
-        self.assertIn("Only 1 role can be recommended on confirmed information", summary)
+        self.assertIn("Only 1 role can be recommended from what is confirmed so far", summary)
         self.assertIn("The closest match needs something confirmed first: Form-filling volunteer", summary)
 
 
@@ -116,8 +116,8 @@ class TagsOnlyAffectRanking(unittest.TestCase):
 
     def test_the_pack_rules_are_shown_as_assumptions(self):
         rules = " ".join(match(case("A"), OPPORTUNITIES, CONCEPTS).rules)
-        self.assertIn("A role shown with a distance is treated as in person", rules)
-        self.assertIn("only affect ranking", rules)
+        self.assertIn("Any role with a distance is treated as in person", rules)
+        self.assertIn("only used for ranking", rules)
 
 
 class MissingAndUncertainFacts(unittest.TestCase):
@@ -336,7 +336,7 @@ class Ranking(unittest.TestCase):
         volunteer.days = ["Sat", "Sun"]
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
         self.assertEqual(result.shortlist, [])
-        self.assertIn("No role can be recommended on confirmed information.", result.summary)
+        self.assertIn("No role can be recommended from what is confirmed so far.", result.summary)
         self.assertTrue(any("availability 7" in line for line in result.summary))
 
     def test_no_match_not_used_as_filler(self):
@@ -345,6 +345,18 @@ class Ranking(unittest.TestCase):
 
 
 class WhatChanged(unittest.TestCase):
+
+    def test_short_reasons_talk_about_the_volunteer(self):
+        # the comparison and "what changed" are read by staff, so no "you" or "your"
+        from matcher.explain import short_reason
+        for name in ["A", "B"]:
+            volunteer = case(name)
+            result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+            for candidate in result.shortlist + result.to_check + result.others:
+                for check in candidate.checks:
+                    words = short_reason(check, candidate.opportunity, volunteer).split()
+                    self.assertNotIn("you", words)
+                    self.assertNotIn("your", words)
 
     def test_case_a_to_b(self):
         from matcher.changes import input_changes, role_changes
@@ -355,9 +367,9 @@ class WhatChanged(unittest.TestCase):
 
         moved, unchanged = role_changes(before, after)
         self.assertEqual(len(moved), 2)
-        self.assertIn("Digital access buddy: recommended #1 -> excluded. Why: Online only", moved[0])
+        self.assertIn("Digital access buddy: recommended #1 -> excluded. Why: It's online only", moved[0])
         self.assertIn("Digital skills facilitator: recommended #2 -> recommended #1", moved[1])
-        self.assertIn("moved because other roles moved", moved[1])
+        self.assertIn("because other roles did", moved[1])
         self.assertEqual(len(unchanged), 5)
 
     def test_no_change(self):
@@ -385,7 +397,7 @@ class SimpleSearches(unittest.TestCase):
 
     def test_keyword_search_says_which_words(self):
         reasons = {p.opportunity.title: p.reason for p in keyword_search(OPPORTUNITIES, case("A"))}
-        self.assertEqual(reasons["Youth reading mentor"], "shares the words: one, support")
+        self.assertEqual(reasons["Youth reading mentor"], "matching words: one, support")
 
     def test_simple_filter_drops_a_role_with_no_distance(self):
         picks = [p.opportunity.title for p in time_and_distance_filter(OPPORTUNITIES, case("A"))]
