@@ -69,6 +69,45 @@ class VolunteerInput(unittest.TestCase):
         self.assertEqual(len(raised.exception.problems), 2)
 
 
+class BadFiles(unittest.TestCase):
+    """A panel member editing a copy of a case file should get a clear message, never a crash."""
+
+    def write(self, text):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as file:
+            file.write(text)
+        return file.name
+
+    def test_missing_file(self):
+        from matcher import load_volunteer
+        with self.assertRaises(InputError) as raised:
+            load_volunteer("no_such_file.json")
+        self.assertIn("Could not find the file", raised.exception.problems[0])
+
+    def test_broken_json_says_where(self):
+        from matcher import load_volunteer
+        with self.assertRaises(InputError) as raised:
+            load_volunteer(self.write('{"name": "typo", "availability": {"days": ["Mon"'))
+        self.assertIn("is not valid JSON", raised.exception.problems[0])
+        self.assertIn("line", raised.exception.problems[0])
+
+    def test_file_of_the_wrong_shape(self):
+        from matcher import load_volunteer
+        with self.assertRaises(InputError) as raised:
+            load_volunteer(self.write("[1, 2, 3]"))
+        self.assertIn("curly brackets", raised.exception.problems[0])
+
+    def test_a_single_value_is_read_as_a_list_of_one(self):
+        from matcher import load_volunteer
+        volunteer = load_volunteer(self.write(
+            '{"availability": {"days": "Mon", "times": "evening"}, "travel": {"in_person_ok": true, "max_miles": 3},'
+            ' "preferences": ["help people one to one"]}'
+        ))
+        self.assertEqual((volunteer.days, volunteer.times), (["Mon"], ["evening"]))
+        self.assertEqual(volunteer.preferences[0].text, "help people one to one")
+        match(volunteer, OPPORTUNITIES, CONCEPTS)  # and it matches without problems
+
+
 class CoordinatorRecords(unittest.TestCase):
 
     def test_a_record_for_an_unknown_role_is_reported(self):

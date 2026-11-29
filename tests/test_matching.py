@@ -137,6 +137,14 @@ class MissingAndUncertainFacts(unittest.TestCase):
         self.assertEqual(titles(result.shortlist)[0], "Form-filling volunteer")
         self.assertEqual(result.find("form_filling_volunteer").tier, Tier.STRONG)
 
+    def test_a_record_missing_day_time_and_mode_is_unconfirmed_with_things_to_confirm(self):
+        gappy = replace(OPPORTUNITIES[0], id="gappy", title="Gappy role", day=None, time=None, mode=None)
+        candidate = match(case("A"), OPPORTUNITIES + [gappy], CONCEPTS).find("gappy")
+        self.assertEqual(candidate.tier, Tier.UNCONFIRMED)
+        to_confirm = " ".join(check.to_confirm for check in candidate.open_questions)
+        self.assertIn("Confirm the day and time", to_confirm)
+        self.assertIn("online or in person", to_confirm)
+
     def test_travel_limit_includes_the_limit_itself(self):
         volunteer = case("A")
         volunteer.max_travel_miles = 2
@@ -253,6 +261,13 @@ class DifferentWording(unittest.TestCase):
 
     def test_phrases_do_not_match_inside_other_words(self):
         self.assertNotIn("group_work", CONCEPTS.find_concepts("a classic novel"))
+
+    def test_when_no_interest_can_be_read_ranking_is_switched_off_and_said_so(self):
+        volunteer = case("A")
+        volunteer.preferences = [Preference("gardening", 3)]
+        result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+        self.assertIn("None of the interests could be read, so roles are checked but not ranked for fit.",
+                      result.interest_notes)
 
     def test_unreadable_interest_is_reported(self):
         volunteer = case("A")

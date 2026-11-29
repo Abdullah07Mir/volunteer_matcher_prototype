@@ -1,5 +1,5 @@
 {
-  "about": "Fictional records from the TeamKinetic x NTU candidate pack. Each field holds only what the record says. 'when_where' and 'requirement_text' keep the original wording. A null value means the record does not give that fact. 'mode' follows the pack's rule that every entry shown with a distance is in person. A requirement such as 'safeguarding_clearance' is only met when a coordinator has verified the volunteer's credential for that specific role.",
+  "about": "Fictional records from the TeamKinetic x NTU candidate pack. 'when_where' and 'requirement_text' keep each record's exact wording. 'day', 'time' and 'distance_miles' are those same facts in a form the code can check, and null means the record does not give that fact. 'mode' is the one derived field: two records state it (online, and in person with no distance), and for the other five it follows the pack's rule that every entry shown with a distance is in person. A requirement such as 'safeguarding_clearance' is only met when a coordinator has verified the volunteer's credential for that specific role.",
   "opportunities": [
     {
       "id": "digital_access_buddy",

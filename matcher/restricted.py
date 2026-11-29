@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .models import InputError, read_json
+from .models import InputError, read_json_object
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class Verification:
 
 
 def load_verifications(path) -> list[Verification]:
-    data = read_json(path)
+    data = read_json_object(path, "a list of verifications")
     verifications = []
     for number, record in enumerate(data.get("verifications", []), start=1):
         try:

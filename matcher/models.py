@@ -96,7 +96,9 @@ class InputError(ValueError):
 
 
 def load_opportunities(path) -> list[Opportunity]:
-    data = read_json(path)
+    data = read_json_object(path, "a list of opportunities")
+    if "opportunities" not in data:
+        raise InputError([f"{path} has no \"opportunities\" list."])
     opportunities = []
     for number, record in enumerate(data["opportunities"], start=1):
         try:
@@ -107,7 +109,7 @@ def load_opportunities(path) -> list[Opportunity]:
 
 
 def load_volunteer(path) -> Volunteer:
-    return volunteer_from_dict(read_json(path))
+    return volunteer_from_dict(read_json_object(path, "one volunteer's details"))
 
 
 def volunteer_from_dict(data: dict) -> Volunteer:
@@ -115,8 +117,11 @@ def volunteer_from_dict(data: dict) -> Volunteer:
     travel = data.get("travel", {})
 
     preferences = []
-    for item in data.get("preferences", []):
-        preferences.append(Preference(text=item.get("text", ""), weight=item.get("weight", 1)))
+    for item in as_list(data.get("preferences")):
+        if isinstance(item, dict):
+            preferences.append(Preference(text=item.get("text", ""), weight=item.get("weight", 1)))
+        else:
+            preferences.append(Preference(text=str(item)))  # plain text is fine too
 
     credentials = {}
     for name, item in data.get("credentials", {}).items():
@@ -129,8 +134,8 @@ def volunteer_from_dict(data: dict) -> Volunteer:
 
     return Volunteer(
         name=data.get("name", "Volunteer"),
-        days=[short_day(day) for day in availability.get("days", [])],
-        times=[str(time).strip().lower() for time in availability.get("times", [])],
+        days=[short_day(day) for day in as_list(availability.get("days"))],
+        times=[str(time).strip().lower() for time in as_list(availability.get("times"))],
         online_ok=bool(travel.get("online_ok", False)),
         in_person_ok=bool(travel.get("in_person_ok", True)),
         max_travel_miles=travel.get("max_miles"),
@@ -140,6 +145,15 @@ def volunteer_from_dict(data: dict) -> Volunteer:
         notes=[note_text(note) for note in data.get("notes", [])],
         id=str(data.get("id", "")),
     )
+
+
+def as_list(value) -> list:
+    """"Mon" becomes ["Mon"], a missing value becomes [], and a list stays as it is."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
 
 
 def note_text(note) -> str:
@@ -159,5 +173,19 @@ def short_day(day) -> str:
 
 
 def read_json(path):
-    with open(path, encoding="utf-8") as file:
-        return json.load(file)
+    """Read a JSON file, turning the usual mistakes into a clear message instead of a crash."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        raise InputError([f"Could not find the file {path}."])
+    except json.JSONDecodeError as error:
+        raise InputError([f"{path} is not valid JSON: {error.msg} at line {error.lineno}, column {error.colno}. "
+                          f"Check for a missing comma, bracket or quote mark."])
+
+
+def read_json_object(path, what: str) -> dict:
+    data = read_json(path)
+    if not isinstance(data, dict):
+        raise InputError([f"{path} should contain {what} in curly brackets {{ }}, like the example files."])
+    return data

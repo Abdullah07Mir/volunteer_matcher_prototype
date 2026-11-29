@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .models import read_json
+from .models import read_json_object
 
 
 @dataclass
@@ -25,7 +25,7 @@ class ConceptMap:
 
     @classmethod
     def from_file(cls, path) -> "ConceptMap":
-        return cls.from_dict(read_json(path))
+        return cls.from_dict(read_json_object(path, "the concept map"))
 
     @classmethod
     def from_dict(cls, data: dict) -> "ConceptMap":

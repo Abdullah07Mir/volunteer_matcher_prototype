@@ -33,7 +33,7 @@ python run.py                      # Case A, Case B, then what changed between t
 python run.py --case A --compare   # side by side with keyword search and a simple filter
 python run.py --case A --checks    # every hard check, with where each fact came from
 python run.py --profile my.json    # your own volunteer file (copy cases/case_a.json to start)
-python -m unittest discover tests  # 102 tests
+python -m unittest discover tests  # 110 tests
 ```
 
 ## What the two cases give

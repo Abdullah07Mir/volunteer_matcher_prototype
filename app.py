@@ -111,9 +111,15 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     args = parser.parse_args()
 
-    MatcherPage.opportunities = load_opportunities(HERE / "data" / "opportunities.json")
-    MatcherPage.concept_map = ConceptMap.from_file(HERE / "data" / "concepts.json")
-    MatcherPage.verifications = load_verifications(HERE / "data" / "restricted" / "verifications.json")
+    try:
+        MatcherPage.opportunities = load_opportunities(HERE / "data" / "opportunities.json")
+        MatcherPage.concept_map = ConceptMap.from_file(HERE / "data" / "concepts.json")
+        MatcherPage.verifications = load_verifications(HERE / "data" / "restricted" / "verifications.json")
+    except InputError as error:
+        print("A data file could not be used:")
+        for problem in error.problems:
+            print(f"  - {problem}")
+        sys.exit(1)
 
     try:
         server = ThreadingHTTPServer(("127.0.0.1", args.port), MatcherPage)

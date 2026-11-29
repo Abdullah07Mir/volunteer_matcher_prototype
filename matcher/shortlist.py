@@ -140,6 +140,8 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
     interests, interest_notes = read_interests(volunteer.preferences, concept_map)
     if not volunteer.preferences:
         interest_notes.append("No interests were given, so roles are checked but not ranked for fit.")
+    elif not interests:
+        interest_notes.append("None of the interests could be read, so roles are checked but not ranked for fit.")
 
     candidates = [judge(o, volunteer, interests, concept_map, settings, verified) for o in opportunities]
 

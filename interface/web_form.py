@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from matcher import Volunteer, volunteer_from_dict
-from matcher.models import IMPORTANCE, read_json
+from matcher.models import IMPORTANCE, read_json_object
 
 from .notes import Note, replace_notes
 from .statement_reader import StatementReading
@@ -46,7 +46,7 @@ class VolunteerForm:
 
     @classmethod
     def from_case_file(cls, path) -> "VolunteerForm":
-        data = read_json(path)
+        data = read_json_object(path, "one volunteer's details")
         availability = data.get("availability", {})
         travel = data.get("travel", {})
         max_miles = travel.get("max_miles")
