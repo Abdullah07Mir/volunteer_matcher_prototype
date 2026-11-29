@@ -25,7 +25,7 @@ python run.py                      # both cases, then what changed between them
 python run.py --case A --compare   # compare with keyword search and a simple filter
 python run.py --case A --checks    # show every check and where each fact came from
 python run.py --profile my.json    # your own volunteer (copy cases/case_a.json)
-python -m unittest discover tests  # 110 tests
+python -m unittest discover tests  # 113 tests
 ```
 
 ## Results for the two cases

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import textwrap
 
+from matcher.baselines import MATCHER_HOW
 from matcher.changes import input_changes, role_changes
 from matcher.explain import gaps, note_for_coordinator, reasons_for_volunteer, tier_label, why_left_out
 
@@ -28,6 +29,11 @@ def format_comparison(result, comparisons) -> str:
         columns.append([pick.opportunity.title for pick in comparison.picks])
 
     lines = ["-" * WIDTH, f"COMPARISON: {result.volunteer.name}", ""]
+    lines += wrap("The same volunteer, run through three ways of choosing roles:")
+    lines += wrap(f"This matcher: {MATCHER_HOW}", first="  - ", rest="    ")
+    for comparison in comparisons:
+        lines += wrap(f"{comparison.name}: {comparison.how}", first="  - ", rest="    ")
+    lines.append("")
     lines += _table(headings, columns)
     if result.to_check:
         names = ", ".join(c.opportunity.title for c in result.to_check)

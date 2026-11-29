@@ -7,6 +7,7 @@ from pathlib import Path
 from string import Template
 
 from matcher import Tier
+from matcher.baselines import MATCHER_HOW
 from matcher.checks import miles
 from matcher.explain import gaps, note_for_coordinator, reasons_for_volunteer, tier_label, why_left_out
 from matcher.models import DAY_NAMES, IMPORTANCE
@@ -230,31 +231,44 @@ def _assumptions(result) -> str:
 
 
 def _comparison_table(result, comparisons) -> str:
-    headings = ["This matcher"] + [comparison.name for comparison in comparisons]
-    columns = [[c.opportunity.title for c in result.shortlist]]
-    for comparison in comparisons:
-        columns.append([pick.opportunity.title for pick in comparison.picks])
+    methods = [("This matcher", MATCHER_HOW)] + [(c.name, c.how) for c in comparisons]
+    how = "".join(f"<li><strong>{escape(name)}:</strong> {escape(text)}</li>" for name, text in methods)
 
-    header = "".join(f"<th>{escape(h)}</th>" for h in headings)
+    # each cell is (role, why this method picked it)
+    columns = [[(c.opportunity.title, tier_label(c)) for c in result.shortlist]]
+    for comparison in comparisons:
+        columns.append([(pick.opportunity.title, pick.reason) for pick in comparison.picks])
+
+    header = "".join(f"<th>{escape(name)}</th>" for name, _ in methods)
     rows = []
     for i in range(max(len(column) for column in columns)):
-        cells = "".join(f"<td>{escape(column[i]) if i < len(column) else '-'}</td>" for column in columns)
+        cells = ""
+        for column in columns:
+            if i < len(column):
+                title, why = column[i]
+                cells += f'<td>{escape(title)}<br><small class="why">{escape(why)}</small></td>'
+            else:
+                cells += "<td>-</td>"
         rows.append(f"<tr><td>{i + 1}</td>{cells}</tr>")
-
-    notes = []
-    for comparison in comparisons:
-        items = "".join(f"<li>{escape(note)}</li>" for note in comparison.notes)
-        notes.append(f"<h4>{escape(comparison.name)}</h4><ul>{items}</ul>")
 
     also = ""
     if result.to_check:
         names = ", ".join(c.opportunity.title for c in result.to_check)
         also = f"<p>This matcher also lists to check first: {escape(names)}.</p>"
 
+    notes = []
+    for comparison in comparisons:
+        items = "".join(f"<li>{escape(note)}</li>" for note in comparison.notes)
+        notes.append(f"<h4>{escape(comparison.name)}</h4><ul>{items}</ul>")
+
     return (
         "<h2>Compared with simple search</h2>"
+        "<p>The same volunteer, run through three ways of choosing roles. "
+        "Each column shows what that method would suggest, and why.</p>"
+        f"<ul>{how}</ul>"
         f"<table><tr><th>#</th>{header}</tr>{''.join(rows)}</table>"
         + also
+        + "<h3>Where the simple searches go wrong</h3>"
         + "".join(notes)
     )
 

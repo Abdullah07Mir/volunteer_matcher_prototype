@@ -378,6 +378,15 @@ class SimpleSearches(unittest.TestCase):
         picks = [p.opportunity.title for p in keyword_search(OPPORTUNITIES, case("B"))]
         self.assertIn("Digital access buddy", picks)
 
+    def test_filter_says_when_and_how_far(self):
+        reasons = {p.opportunity.title: p.reason for p in time_and_distance_filter(OPPORTUNITIES, case("A"))}
+        self.assertEqual(reasons["Digital skills facilitator"], "Friday evening, 1 mile")
+        self.assertEqual(reasons["Digital access buddy"], "Wednesday evening, online")
+
+    def test_keyword_search_says_which_words(self):
+        reasons = {p.opportunity.title: p.reason for p in keyword_search(OPPORTUNITIES, case("A"))}
+        self.assertEqual(reasons["Youth reading mentor"], "shares the words: one, support")
+
     def test_simple_filter_drops_a_role_with_no_distance(self):
         picks = [p.opportunity.title for p in time_and_distance_filter(OPPORTUNITIES, case("A"))]
         self.assertNotIn("Form-filling volunteer", picks)

@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from .checks import miles
-from .models import Opportunity, Volunteer
+from .models import DAY_NAMES, Opportunity, Volunteer
 from .shortlist import MatchResult, Tier
 
 COMMON_WORDS = {
@@ -25,8 +25,13 @@ class BaselinePick:
 @dataclass
 class Comparison:
     name: str
+    how: str  # one line on how this method picks roles
     picks: list[BaselinePick]
     notes: list[str] = field(default_factory=list)
+
+
+MATCHER_HOW = ("Reads meaning, checks requirements before ranking, and keeps roles with "
+               "something still to confirm in a separate check-first list.")
 
 
 def keyword_search(opportunities: list[Opportunity], volunteer: Volunteer, limit: int = 3) -> list[BaselinePick]:
@@ -42,7 +47,7 @@ def keyword_search(opportunities: list[Opportunity], volunteer: Volunteer, limit
     found.sort(key=lambda pair: len(pair[1]), reverse=True)
 
     return [
-        BaselinePick(opportunity, "shares the words " + ", ".join(shared))
+        BaselinePick(opportunity, "shares the words: " + ", ".join(shared))
         for opportunity, shared in found[:limit]
     ]
 
@@ -61,16 +66,27 @@ def time_and_distance_filter(opportunities: list[Opportunity], volunteer: Volunt
 
     picks = []
     for opportunity, distance in kept[:limit]:
+        when = f"{DAY_NAMES.get(opportunity.day, opportunity.day)} {opportunity.time}"
         where = "online" if opportunity.mode == "online" else miles(distance)
-        picks.append(BaselinePick(opportunity, f"available and in range ({where})"))
+        picks.append(BaselinePick(opportunity, f"{when}, {where}"))
     return picks
 
 
 def compare_with_simple_search(result: MatchResult, opportunities: list[Opportunity]) -> list[Comparison]:
     limit = result.settings.max_results
     comparisons = [
-        Comparison("Keyword search", keyword_search(opportunities, result.volunteer, limit)),
-        Comparison("Time and distance filter", time_and_distance_filter(opportunities, result.volunteer, limit)),
+        Comparison(
+            "Keyword search",
+            "Counts how many of the volunteer's words appear in each listing. "
+            "Doesn't understand meaning or check requirements.",
+            keyword_search(opportunities, result.volunteer, limit),
+        ),
+        Comparison(
+            "Time and distance filter",
+            "Keeps roles at a time the volunteer is free and within their travel distance. "
+            "Ignores interests and requirements, and drops roles with no recorded distance.",
+            time_and_distance_filter(opportunities, result.volunteer, limit),
+        ),
     ]
     for comparison in comparisons:
         comparison.notes = _differences(comparison, result)

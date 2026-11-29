@@ -90,6 +90,15 @@ ASSUMPTIONS
 ------------------------------------------------------------------------------
 COMPARISON: Case A: online or in person
 
+The same volunteer, run through three ways of choosing roles:
+  - This matcher: Reads meaning, checks requirements before ranking, and keeps
+    roles with something still to confirm in a separate check-first list.
+  - Keyword search: Counts how many of the volunteer's words appear in each
+    listing. Doesn't understand meaning or check requirements.
+  - Time and distance filter: Keeps roles at a time the volunteer is free and
+    within their travel distance. Ignores interests and requirements, and
+    drops roles with no recorded distance.
+
      This matcher                Keyword search              Time and distance filter
   1  Digital access buddy        Digital access buddy        Digital access buddy
   2  Digital skills facilitator  Youth reading mentor        Digital skills facilitator
@@ -99,9 +108,9 @@ COMPARISON: Case A: online or in person
   reading mentor.
 
 Keyword search:
-  picked  Digital access buddy: shares the words digital, support, use
-  picked  Youth reading mentor: shares the words one, support
-  picked  Form-filling volunteer: shares the words help, people
+  picked  Digital access buddy: shares the words: digital, support, use
+  picked  Youth reading mentor: shares the words: one, support
+  picked  Form-filling volunteer: shares the words: help, people
   note    Suggests Youth reading mentor with no warning. Still open: Needs a
           verified safeguarding clearance. You have one, but it has not been
           checked for this role yet.
@@ -111,9 +120,9 @@ Keyword search:
           recommends.
 
 Time and distance filter:
-  picked  Digital access buddy: available and in range (online)
-  picked  Digital skills facilitator: available and in range (1 mile)
-  picked  Youth reading mentor: available and in range (2 miles)
+  picked  Digital access buddy: Wednesday evening, online
+  picked  Digital skills facilitator: Friday evening, 1 mile
+  picked  Youth reading mentor: Thursday evening, 2 miles
   note    Suggests Youth reading mentor with no warning. Still open: Needs a
           verified safeguarding clearance. You have one, but it has not been
           checked for this role yet.
@@ -207,6 +216,15 @@ ASSUMPTIONS
 ------------------------------------------------------------------------------
 COMPARISON: Case B: in person only
 
+The same volunteer, run through three ways of choosing roles:
+  - This matcher: Reads meaning, checks requirements before ranking, and keeps
+    roles with something still to confirm in a separate check-first list.
+  - Keyword search: Counts how many of the volunteer's words appear in each
+    listing. Doesn't understand meaning or check requirements.
+  - Time and distance filter: Keeps roles at a time the volunteer is free and
+    within their travel distance. Ignores interests and requirements, and
+    drops roles with no recorded distance.
+
      This matcher                Keyword search              Time and distance filter
   1  Digital skills facilitator  Digital access buddy        Digital skills facilitator
   2  -                           Youth reading mentor        Youth reading mentor
@@ -216,9 +234,9 @@ COMPARISON: Case B: in person only
   reading mentor.
 
 Keyword search:
-  picked  Digital access buddy: shares the words digital, support, use
-  picked  Youth reading mentor: shares the words one, support
-  picked  Form-filling volunteer: shares the words help, people
+  picked  Digital access buddy: shares the words: digital, support, use
+  picked  Youth reading mentor: shares the words: one, support
+  picked  Form-filling volunteer: shares the words: help, people
   note    Suggests Digital access buddy, which fails a hard check: Online
           only, and you need an in-person role.
   note    Suggests Youth reading mentor with no warning. Still open: Needs a
@@ -230,9 +248,9 @@ Keyword search:
           recommends.
 
 Time and distance filter:
-  picked  Digital skills facilitator: available and in range (1 mile)
-  picked  Youth reading mentor: available and in range (2 miles)
-  picked  Food parcel packer: available and in range (2 miles)
+  picked  Digital skills facilitator: Friday evening, 1 mile
+  picked  Youth reading mentor: Thursday evening, 2 miles
+  picked  Food parcel packer: Tuesday evening, 2 miles
   note    Suggests Youth reading mentor with no warning. Still open: Needs a
           verified safeguarding clearance. You have one, but it has not been
           checked for this role yet.

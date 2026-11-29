@@ -82,6 +82,15 @@ class WebForm(unittest.TestCase):
         self.assertIn('name="note"', page)
         self.assertNotIn("<h2>Recommended</h2>", page)  # nothing is matched until the person checks
 
+    def test_comparison_shows_each_method_and_its_reasons(self):
+        from matcher.baselines import compare_with_simple_search
+        result = match(case("A"), OPPORTUNITIES, CONCEPTS)
+        page = render_page(VolunteerForm(), OPPORTUNITIES, CONCEPTS, result=result,
+                           comparisons=compare_with_simple_search(result, OPPORTUNITIES))
+        self.assertIn("Counts how many of the volunteer", page)
+        self.assertIn("Friday evening, 1 mile", page)
+        self.assertIn("shares the words: one, support", page)
+
     def test_blank_form_page_renders(self):
         page = render_page(VolunteerForm(), OPPORTUNITIES, CONCEPTS)
         self.assertIn("Find matches", page)
