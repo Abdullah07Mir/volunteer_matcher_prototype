@@ -1,10 +1,4 @@
-"""Explaining what changed between two results, such as Case A and Case B.
-
-The brief asks to see how the system responds when the volunteer's
-circumstances change. Rather than leaving the reader to compare two printouts,
-this lists what changed in the input and, for every role that moved, where it
-moved and why.
-"""
+"""Compares two results (e.g. Case A and Case B): what changed in the input, and which roles moved and why."""
 
 from __future__ import annotations
 
@@ -31,7 +25,7 @@ def input_changes(before: MatchResult, after: MatchResult) -> list[str]:
 
 
 def role_changes(before: MatchResult, after: MatchResult) -> tuple[list[str], list[str]]:
-    """Returns (lines for roles that moved, titles of roles that stayed where they were)."""
+    """Returns (moved, unchanged)."""
     moved, unchanged = [], []
 
     for old in _in_order(before):
@@ -47,7 +41,6 @@ def role_changes(before: MatchResult, after: MatchResult) -> tuple[list[str], li
 
 
 def place(result: MatchResult, candidate: Candidate) -> str:
-    """Where a role ended up, in words: "recommended #1", "check first" and so on."""
     for number, shortlisted in enumerate(result.shortlist, start=1):
         if shortlisted.opportunity.id == candidate.opportunity.id:
             return f"recommended #{number}"
@@ -59,7 +52,6 @@ def place(result: MatchResult, candidate: Candidate) -> str:
 
 
 def _reason(old: Candidate, new: Candidate) -> str:
-    """The first check whose result changed, or failing that, a change in fit."""
     old_checks = {check.name: check for check in old.checks}
     for check in new.checks:
         previous = old_checks.get(check.name)

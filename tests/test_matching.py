@@ -18,7 +18,7 @@ from matcher.models import FAIL, PASS, UNKNOWN
 
 class TheTwoCases(unittest.TestCase):
 
-    def test_case_a_recommends_two_and_lists_two_to_check(self):
+    def test_case_a(self):
         result = match(case("A"), OPPORTUNITIES, CONCEPTS)
         self.assertEqual(titles(result.shortlist), ["Digital access buddy", "Digital skills facilitator"])
         self.assertEqual(titles(result.to_check), ["Form-filling volunteer", "Youth reading mentor"])
@@ -51,9 +51,8 @@ class TheTwoCases(unittest.TestCase):
 
 
 class RulesThatAlwaysHold(unittest.TestCase):
-    """Try many combinations of input and check the key rules every time."""
 
-    def test_recommendations_are_confirmed_and_never_more_than_three(self):
+    def test_shortlist_rules_hold_for_many_inputs(self):
         interest_sets = [
             [Preference("help people one to one", 3), Preference("use my digital support skills", 2)],
             [Preference("work with young people", 2)],
@@ -104,7 +103,7 @@ class RulesThatAlwaysHold(unittest.TestCase):
 
 class TagsOnlyAffectRanking(unittest.TestCase):
 
-    def test_whether_a_role_is_possible_does_not_depend_on_tags(self):
+    def test_tags_never_change_hard_checks(self):
         from matcher import ConceptMap
         no_tags = ConceptMap(labels={}, phrases={}, conflicts={})
         for letter in "AB":
@@ -128,7 +127,7 @@ class MissingAndUncertainFacts(unittest.TestCase):
         self.assertEqual(check.status, UNKNOWN)
         self.assertIn("Confirm the venue", check.to_confirm)
 
-    def test_recording_the_distance_moves_form_filling_onto_the_shortlist(self):
+    def test_known_distance_moves_form_filling_up(self):
         with_distance = [
             replace(o, distance_miles=2) if o.id == "form_filling_volunteer" else o
             for o in OPPORTUNITIES
@@ -137,7 +136,7 @@ class MissingAndUncertainFacts(unittest.TestCase):
         self.assertEqual(titles(result.shortlist)[0], "Form-filling volunteer")
         self.assertEqual(result.find("form_filling_volunteer").tier, Tier.STRONG)
 
-    def test_a_record_missing_day_time_and_mode_is_unconfirmed_with_things_to_confirm(self):
+    def test_record_missing_day_time_mode(self):
         gappy = replace(OPPORTUNITIES[0], id="gappy", title="Gappy role", day=None, time=None, mode=None)
         candidate = match(case("A"), OPPORTUNITIES + [gappy], CONCEPTS).find("gappy")
         self.assertEqual(candidate.tier, Tier.UNCONFIRMED)
@@ -158,7 +157,7 @@ class MissingAndUncertainFacts(unittest.TestCase):
         self.assertEqual(check_location(opportunity("food_parcel_packer"), volunteer).status, UNKNOWN)
 
 
-# A coordinator's record that the case volunteer's clearance is valid for the mentor role.
+# coordinator has checked the case volunteer's clearance for the mentor role
 MENTOR_VERIFIED = Verification("case_volunteer", CLEARANCE, "youth_reading_mentor")
 
 
@@ -179,7 +178,7 @@ class SafeguardingIsRoleSpecific(unittest.TestCase):
         self.assertEqual(check.status, PASS)
         self.assertEqual(check.source, "coordinator's restricted records")
 
-    def test_verified_for_a_different_role_does_not_count(self):
+    def test_verified_for_other_role(self):
         other_role = replace(opportunity("youth_reading_mentor"), id="another_youth_role", title="Another youth role")
         volunteer = case("A")
         check = check_requirements(other_role, volunteer, {(CLEARANCE, "youth_reading_mentor")})[0]
@@ -193,16 +192,15 @@ class SafeguardingIsRoleSpecific(unittest.TestCase):
         self.assertEqual(check.status, UNKNOWN)
         self.assertIn("Ask whether the volunteer holds", check.to_confirm)
 
-    def test_verifying_the_clearance_moves_the_mentor_onto_the_shortlist(self):
+    def test_verified_mentor_is_recommended(self):
         result = match(case("B"), OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED])
         self.assertIn("Youth reading mentor", titles(result.shortlist))
         self.assertTrue(any("Coordinator records show" in note for note in result.input_notes))
 
 
 class RestrictedRecordsStaySeparate(unittest.TestCase):
-    """Personal volunteer data and restricted organisational data are kept apart."""
 
-    def test_case_files_hold_only_what_the_volunteer_says(self):
+    def test_case_files_have_no_verifications(self):
         import json
         for name in ["case_a", "case_b"]:
             with self.subTest(name):
@@ -216,7 +214,7 @@ class RestrictedRecordsStaySeparate(unittest.TestCase):
         records = load_verifications(PROJECT / "data" / "restricted" / "verifications.json")
         self.assertEqual(records, [])  # the case volunteer has not been verified for any role yet
 
-    def test_matching_does_not_copy_restricted_data_into_the_volunteer(self):
+    def test_volunteer_not_modified(self):
         volunteer = case("B")
         before = dict(volunteer.credentials)
         match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED])
@@ -227,13 +225,13 @@ class RestrictedRecordsStaySeparate(unittest.TestCase):
         result = match(case("B"), OPPORTUNITIES, CONCEPTS, verifications=[someone_else])
         self.assertNotIn("Youth reading mentor", titles(result.shortlist))
 
-    def test_a_volunteer_cannot_verify_their_own_clearance(self):
+    def test_volunteer_cannot_self_verify(self):
         from matcher import InputError, volunteer_from_dict
         with self.assertRaises(InputError) as raised:
             volunteer_from_dict({"credentials": {CLEARANCE: {"held": "yes", "verified_for": ["youth_reading_mentor"]}}})
         self.assertIn("can only come from coordinator records", raised.exception.problems[0])
 
-    def test_a_coordinator_record_outweighs_what_the_volunteer_said(self):
+    def test_coordinator_record_wins(self):
         volunteer = case("B")
         volunteer.credentials = {CLEARANCE: "unknown"}
         result = match(volunteer, OPPORTUNITIES, CONCEPTS, verifications=[MENTOR_VERIFIED])
@@ -248,13 +246,13 @@ class DifferentWording(unittest.TestCase):
             with self.subTest(text):
                 self.assertIn("one_to_one", CONCEPTS.find_concepts(text))
 
-    def test_digital_support_found_without_the_word_digital(self):
+    def test_digital_without_the_word(self):
         self.assertIn("digital_support", CONCEPTS.find_concepts("Help people individually with online forms"))
 
     def test_plurals_match(self):
         self.assertIn("digital_support", CONCEPTS.find_concepts("help people with computers"))
 
-    def test_an_online_role_is_not_automatically_digital_work(self):
+    def test_online_role_not_digital(self):
         chat = Opportunity(id="chat", title="Phone friend", description="Chat with adults to practise English",
                            day="Mon", time="evening", mode="online")
         self.assertNotIn("digital_support", CONCEPTS.find_concepts(chat.full_text))
@@ -262,7 +260,7 @@ class DifferentWording(unittest.TestCase):
     def test_phrases_do_not_match_inside_other_words(self):
         self.assertNotIn("group_work", CONCEPTS.find_concepts("a classic novel"))
 
-    def test_when_no_interest_can_be_read_ranking_is_switched_off_and_said_so(self):
+    def test_no_readable_interests(self):
         volunteer = case("A")
         volunteer.preferences = [Preference("gardening", 3)]
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
@@ -275,7 +273,7 @@ class DifferentWording(unittest.TestCase):
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
         self.assertTrue(any("Could not link 'gardening'" in note for note in result.assumptions))
 
-    def test_own_words_find_the_same_role_as_the_case_wording(self):
+    def test_own_words(self):
         volunteer = case("B")
         volunteer.preferences = [Preference("help people individually with computers", 3)]
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
@@ -301,7 +299,7 @@ class ThingsToAvoid(unittest.TestCase):
         self.assertEqual(facilitator.tier, Tier.NO_MATCH)
         self.assertTrue(facilitator.fit.avoided)
 
-    def test_a_negative_about_the_people_helped_is_not_something_to_avoid(self):
+    def test_people_who_cant(self):
         for text in ["help people who can't get online", "help people who are not confident with computers"]:
             with self.subTest(text):
                 interests, _ = read_interests([Preference(text, 3)], CONCEPTS)
@@ -333,7 +331,7 @@ class Ranking(unittest.TestCase):
         self.assertLess(one_to_one_first.index("Youth reading mentor"), one_to_one_first.index("Digital skills facilitator"))
         self.assertLess(digital_first.index("Digital skills facilitator"), digital_first.index("Youth reading mentor"))
 
-    def test_nothing_fits_gives_an_empty_shortlist_with_a_reason(self):
+    def test_nothing_fits(self):
         volunteer = case("A")
         volunteer.days = ["Sat", "Sun"]
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
@@ -341,14 +339,14 @@ class Ranking(unittest.TestCase):
         self.assertIn("No role can be recommended on confirmed information.", result.summary)
         self.assertTrue(any("availability 7" in line for line in result.summary))
 
-    def test_a_role_matching_nothing_does_not_fill_a_space(self):
+    def test_no_match_not_used_as_filler(self):
         result = match(case("B"), OPPORTUNITIES, CONCEPTS)
         self.assertNotIn("Food parcel packer", titles(result.shortlist))
 
 
 class WhatChanged(unittest.TestCase):
 
-    def test_case_a_to_case_b_names_the_input_change_and_each_move(self):
+    def test_case_a_to_b(self):
         from matcher.changes import input_changes, role_changes
         before = match(case("A"), OPPORTUNITIES, CONCEPTS)
         after = match(case("B"), OPPORTUNITIES, CONCEPTS)
@@ -362,7 +360,7 @@ class WhatChanged(unittest.TestCase):
         self.assertIn("moved because other roles moved", moved[1])
         self.assertEqual(len(unchanged), 5)
 
-    def test_no_change_in_input_means_no_change_in_result(self):
+    def test_no_change(self):
         from matcher.changes import input_changes, role_changes
         first = match(case("A"), OPPORTUNITIES, CONCEPTS)
         second = match(case("A"), OPPORTUNITIES, CONCEPTS)

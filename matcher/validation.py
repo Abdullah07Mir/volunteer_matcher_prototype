@@ -1,10 +1,4 @@
-"""Checking input before it is matched.
-
-match() calls these before doing anything else, so every way of running the
-matcher (web form, terminal, a JSON file, or code) gets the same checks. All
-problems are collected and reported together, so the person can fix them in
-one go instead of one at a time.
-"""
+"""Input checks. match() runs these first and reports every problem at once."""
 
 from __future__ import annotations
 
@@ -27,7 +21,6 @@ def problems_with_volunteer(volunteer: Volunteer) -> list[str]:
 
 
 def problems_with_verifications(verifications, opportunities: list[Opportunity]) -> list[str]:
-    """Coordinator records must point at a real role that actually asks for that credential."""
     problems = []
     roles = {opportunity.id: opportunity for opportunity in opportunities}
 
@@ -56,8 +49,7 @@ def problems_with_opportunities(opportunities: list[Opportunity]) -> list[str]:
             problems.append(f"The id '{opportunity.id}' is used by more than one opportunity.")
         seen_ids.add(opportunity.id)
 
-        # Missing values are allowed, because records can be incomplete. Values
-        # that are present must make sense.
+        # missing values are fine (records can be incomplete), wrong ones aren't
         if opportunity.day is not None and opportunity.day not in DAY_NAMES:
             problems.append(f"{name} has an unknown day '{opportunity.day}'.")
         if opportunity.time is not None and opportunity.time not in TIMES:
@@ -125,5 +117,5 @@ def _preference_problems(volunteer: Volunteer) -> list[str]:
 
 
 def _is_number(value) -> bool:
-    # bool is a kind of number in Python, but True miles makes no sense.
+    # bool counts as a Number in Python, so rule it out
     return isinstance(value, Number) and not isinstance(value, bool)

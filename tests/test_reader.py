@@ -29,7 +29,7 @@ def value(found):
 
 class TheTwoCases(unittest.TestCase):
 
-    def test_case_a_statement_fills_every_field_as_entered_by_hand(self):
+    def test_case_a_statement(self):
         reading = read(CASE_A_STATEMENT)
 
         self.assertEqual(value(reading.days), ["Mon", "Tue", "Wed", "Thu", "Fri"])
@@ -41,7 +41,7 @@ class TheTwoCases(unittest.TestCase):
         self.assertEqual([i.value[1] for i in reading.interests], ["high", "medium"])
         self.assertEqual(reading.not_found(), [])
 
-    def test_case_a_statement_gives_the_same_result_as_the_case_file(self):
+    def test_case_a_statement_same_result(self):
         form = VolunteerForm()
         form.statement = CASE_A_STATEMENT
         form.fill_from(read(CASE_A_STATEMENT))
@@ -73,21 +73,21 @@ class TheTwoCases(unittest.TestCase):
 
 class NeverGuesses(unittest.TestCase):
 
-    def test_nothing_is_filled_that_the_text_does_not_mention(self):
+    def test_nothing_guessed(self):
         reading = read("I want to help at a food bank.")
         for field in ["days", "times", "online_ok", "in_person_ok", "max_miles", "clearance_held"]:
             with self.subTest(field):
                 self.assertIsNone(getattr(reading, field))
         self.assertEqual(len(reading.interests), 1)
 
-    def test_fields_the_text_does_not_mention_keep_their_values(self):
+    def test_other_fields_kept(self):
         form = VolunteerForm(days=["Mon"], times=["evening"], max_miles="3", in_person=True)
         form.fill_from(read("I'm free at weekends."))
         self.assertEqual(form.days, ["Sat", "Sun"])
         self.assertEqual(form.max_miles, "3")
         self.assertEqual(form.times, ["evening"])
 
-    def test_only_saying_which_days_do_not_work_leaves_days_empty(self):
+    def test_only_negative_days(self):
         reading = read("I can't do Mondays.")
         self.assertIsNone(reading.days)
         self.assertTrue(any("days were left for you" in remark for remark in reading.remarks))
@@ -101,10 +101,10 @@ class NeverGuesses(unittest.TestCase):
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
         self.assertIn("Youth reading mentor", titles(result.to_check))  # still needs a coordinator
 
-    def test_unsure_whether_they_have_a_clearance_is_unknown(self):
+    def test_unsure_clearance(self):
         self.assertEqual(value(read("I'm not sure whether I have a DBS check.").clearance_held), "unknown")
 
-    def test_helping_people_get_online_is_not_about_volunteering_online(self):
+    def test_get_online_is_an_interest(self):
         reading = read("I'd like to help people get online.")
         self.assertIsNone(reading.online_ok)
         self.assertEqual(len(reading.interests), 1)
@@ -112,7 +112,7 @@ class NeverGuesses(unittest.TestCase):
 
 class DifferentWays_of_saying_it(unittest.TestCase):
 
-    def test_days_times_distance_and_clearance_in_other_words(self):
+    def test_other_wording(self):
         reading = read("Free Mondays and Thursdays after work, happy to go up to 5 miles. I haven't got a DBS.")
         self.assertEqual(value(reading.days), ["Mon", "Thu"])
         self.assertEqual(value(reading.times), ["evening"])
@@ -143,7 +143,7 @@ class DifferentWays_of_saying_it(unittest.TestCase):
 
 class ShownToThePerson(unittest.TestCase):
 
-    def test_every_value_comes_with_the_words_it_came_from(self):
+    def test_values_have_source_words(self):
         reading = read(CASE_A_STATEMENT)
         self.assertEqual(reading.max_miles.words, "I can't travel more than three miles")
         self.assertTrue(any("'Online is fine' was read as: can volunteer online" in note.text for note in reading.notes()))
@@ -160,7 +160,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
-# Fictional statements written in many different ways, none taken from the cases.
+# made-up statements, worded differently from the cases
 OTHER_STATEMENTS = [
     "I work full time so I can only help after 6pm on weekdays. I live close by, maybe 2 miles at most. I'm good with computers and phones.",
     "Retired teacher, free most mornings and afternoons Monday to Wednesday. Happy to help children with reading. I have an up to date DBS.",
@@ -186,9 +186,8 @@ OTHER_STATEMENTS = [
 
 
 class AnyStatement(unittest.TestCase):
-    """The reader has to cope with anyone's words, not just the two cases."""
 
-    def test_every_value_quotes_words_that_are_really_in_the_statement(self):
+    def test_source_words_are_in_statement(self):
         for statement in OTHER_STATEMENTS + [CASE_A_STATEMENT]:
             reading = read(statement)
             plain = statement.replace("’", "'")
@@ -198,7 +197,7 @@ class AnyStatement(unittest.TestCase):
                 with self.subTest(statement=statement, words=item.words):
                     self.assertIn(item.words, plain)
 
-    def test_any_statement_goes_through_the_form_and_matcher_safely(self):
+    def test_statements_end_to_end(self):
         from matcher import InputError
         for statement in OTHER_STATEMENTS:
             with self.subTest(statement):
@@ -232,17 +231,17 @@ class AnyStatement(unittest.TestCase):
         self.assertEqual((value(both.online_ok), value(both.in_person_ok)), (True, True))
         self.assertIs(value(read("I'd like to volunteer from home.").online_ok), True)
 
-    def test_forms_are_an_interest_even_without_the_word_online(self):
+    def test_forms_interest(self):
         reading = read("I'd like to help people fill in forms.")
         self.assertEqual(len(reading.interests), 1)
         self.assertIn("form_help", CONCEPTS.find_concepts(reading.interests[0].value[0]))
 
-    def test_saying_only_which_times_do_not_work_leaves_times_empty(self):
+    def test_only_negative_times(self):
         reading = read("I can volunteer on Mondays but not in the evenings.")
         self.assertIsNone(reading.times)
         self.assertTrue(any("times were left for you" in remark for remark in reading.remarks))
 
-    def test_things_the_text_does_not_state_are_not_invented(self):
+    def test_no_invented_distance(self):
         self.assertIsNone(read("I have a car so distance is no problem.").max_miles)
         self.assertIsNone(read("Within walking distance only.").max_miles)
 
@@ -255,7 +254,7 @@ class NotesAreNotRepeated(unittest.TestCase):
         self.assertEqual(len(days_and_times), 1)
         self.assertEqual(set(days_and_times[0].about), {"days", "times"})
 
-    def test_reading_a_case_statement_again_does_not_repeat_anything(self):
+    def test_no_repeated_notes(self):
         form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
         case_notes = [note.text for note in form.notes]
         form.fill_from(read(form.statement))
@@ -264,7 +263,7 @@ class NotesAreNotRepeated(unittest.TestCase):
         self.assertEqual(len(texts), len(set(texts)))
         self.assertFalse(set(case_notes) & set(texts))  # replaced by what was read
 
-    def test_notes_about_fields_that_were_not_read_again_are_kept(self):
+    def test_untouched_notes_kept(self):
         form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
         form.fill_from(read("I can no longer volunteer online."))
         texts = " ".join(note.text for note in form.notes)

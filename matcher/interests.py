@@ -1,9 +1,4 @@
-"""Reading what the volunteer would like to do.
-
-Each preference is run through the concept map. Words after "not", "no",
-"avoid" and similar are read as things the volunteer would rather not do.
-Every reading is written down as a note, so a misreading can be seen.
-"""
+"""Turns the volunteer's preferences into concepts, including things they want to avoid."""
 
 from __future__ import annotations
 
@@ -18,20 +13,14 @@ NEGATIVE_WORDS = ["not", "no", "never", "avoid", "without", "dont", "don t", "ca
 
 @dataclass
 class Interest:
-    """One preference after it has been read into concepts."""
     concepts: list[str]
     weight: float
-    said: str               # the volunteer's own words
-    to_avoid: bool = False  # True for "not in a group", "I'd rather avoid teams" and so on
+    said: str
+    to_avoid: bool = False
 
 
 def read_interests(preferences: list[Preference], concept_map: ConceptMap):
-    """Turn preferences into interests.
-
-    Returns the interests and a list of notes. The notes say how each
-    preference was read, or that it could not be read, so nothing is dropped
-    without a trace.
-    """
+    """Returns (interests, notes). Every preference gets a note, even if it couldn't be read."""
     interests = []
     notes = []
 
@@ -50,24 +39,20 @@ def read_interests(preferences: list[Preference], concept_map: ConceptMap):
         if disliked:
             interests.append(Interest(disliked, preference.weight, preference.text, to_avoid=True))
 
-        notes.append(_describe_reading(preference, liked, disliked, concept_map))
+        notes.append(_reading_note(preference, liked, disliked, concept_map))
 
     return interests, notes
 
 
 def split_on_negative(text: str) -> tuple[str, str]:
-    """Split "one to one, not in a group" into "one to one" and "not in a group".
-
-    Everything after the first negative word counts as unwanted. A negative
-    that describes the people being helped is skipped, so "help people who
-    can't get online" still reads as wanting digital support.
-    """
+    """'one to one, not in a group' -> ('one to one', 'not in a group')"""
     padded = f" {normalise(text)} "
 
     positions = []
     for word in NEGATIVE_WORDS:
         for found in re.finditer(f" {re.escape(word)} ", padded):
-            if not _describes_someone_else(padded[: found.start()]):
+            # skip "people who can't ..." - that's about the people being helped
+            if not _after_who_or_that(padded[: found.start()]):
                 positions.append(found.start())
 
     if not positions:
@@ -77,19 +62,18 @@ def split_on_negative(text: str) -> tuple[str, str]:
     return padded[:cut], padded[cut:]
 
 
-def _describes_someone_else(text_before: str) -> bool:
-    """True for "people who", "people who are", "anyone that does" and so on."""
+def _after_who_or_that(text_before: str) -> bool:
     return re.search(r"\b(?:who|that|which)(?: are| is| do| does)?$", text_before) is not None
 
 
 def _concepts_in(preference: Preference, concept_map: ConceptMap):
-    wanted_part, unwanted_part = split_on_negative(preference.text)
-    liked = list(concept_map.find_concepts(wanted_part))
-    disliked = [c for c in concept_map.find_concepts(unwanted_part) if c not in liked]
+    wanted, unwanted = split_on_negative(preference.text)
+    liked = list(concept_map.find_concepts(wanted))
+    disliked = [c for c in concept_map.find_concepts(unwanted) if c not in liked]
     return liked, disliked
 
 
-def _describe_reading(preference, liked, disliked, concept_map) -> str:
+def _reading_note(preference, liked, disliked, concept_map) -> str:
     parts = []
     if liked:
         parts.append(" + ".join(concept_map.label(c) for c in liked))

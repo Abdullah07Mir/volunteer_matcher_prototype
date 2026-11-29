@@ -1,8 +1,4 @@
-"""How well a role matches what the volunteer would like to do.
-
-Only interests are scored here. Hard requirements are handled in checks.py,
-so a role can never score its way past a failed check.
-"""
+"""Scores how well a role matches the volunteer's interests. Requirements are in checks.py."""
 
 from __future__ import annotations
 
@@ -14,19 +10,15 @@ from .interests import Interest
 
 @dataclass
 class Fit:
-    score: float = 0.0  # 0 to 1: the share of the volunteer's interest weight this role covers
+    score: float = 0.0  # share of the interest weight this role covers, 0 to 1
     matched: list[tuple[str, str]] = field(default_factory=list)         # (wanted, phrase in listing)
-    missing: list[str] = field(default_factory=list)                     # wanted, but not mentioned
-    conflicts: list[tuple[str, str, str]] = field(default_factory=list)  # (wanted, listing has instead, phrase)
-    avoided: list[tuple[str, str]] = field(default_factory=list)         # (to avoid, phrase in listing)
-    judged: bool = True  # False when there was nothing to judge against
+    missing: list[str] = field(default_factory=list)
+    conflicts: list[tuple[str, str, str]] = field(default_factory=list)  # (wanted, found instead, phrase)
+    avoided: list[tuple[str, str]] = field(default_factory=list)
+    judged: bool = True  # False if there were no interests to compare with
 
 
 def score_fit(role_concepts: dict[str, str], interests: list[Interest], concept_map: ConceptMap) -> Fit:
-    """Score one role against the volunteer's interests.
-
-    role_concepts is what concept_map.find_concepts() found in the listing.
-    """
     if not interests:
         return Fit(score=0.5, judged=False)
 
@@ -34,9 +26,7 @@ def score_fit(role_concepts: dict[str, str], interests: list[Interest], concept_
     earned = 0.0
 
     for interest in interests:
-        # A sentence can mention more than one thing, such as "one to one help with
-        # online banking". Its weight is shared out, so a role that covers half of
-        # it gets half the credit.
+        # "one to one help with online banking" is two ideas, so each gets half the weight
         share = interest.weight / len(interest.concepts)
 
         for concept in interest.concepts:
@@ -44,8 +34,7 @@ def score_fit(role_concepts: dict[str, str], interests: list[Interest], concept_
             in_listing = concept in role_concepts
 
             if interest.to_avoid:
-                # Having something to avoid takes credit away. Not having it earns
-                # nothing, or every role without a group would look like a good fit.
+                # only take points off - not having it shouldn't make a role look like a good fit
                 if in_listing:
                     earned -= share
                     add_once(fit.avoided, (label, role_concepts[concept]))
@@ -54,27 +43,23 @@ def score_fit(role_concepts: dict[str, str], interests: list[Interest], concept_
                 add_once(fit.matched, (label, role_concepts[concept]))
             else:
                 add_once(fit.missing, label)
-                _note_conflicts(concept, label, role_concepts, concept_map, fit)
+                _add_conflicts(concept, label, role_concepts, concept_map, fit)
 
     possible = sum(interest.weight for interest in interests if not interest.to_avoid)
 
     if possible > 0:
         fit.score = round(max(earned, 0.0) / possible, 2)
     elif fit.avoided:
-        fit.score = 0.0  # the volunteer only said what to avoid, and this role has it
+        fit.score = 0.0
     else:
-        fit.score = 0.5  # the volunteer only said what to avoid, and this role has none of it
+        fit.score = 0.5
         fit.judged = False
 
     return fit
 
 
-def _note_conflicts(concept, label, role_concepts, concept_map, fit) -> None:
-    """Record when the listing points the other way.
-
-    A group session when the volunteer asked for one to one is more useful to
-    report than just "one to one not found".
-    """
+def _add_conflicts(concept, label, role_concepts, concept_map, fit) -> None:
+    # e.g. volunteer wants one to one, listing says group session
     for opposite in sorted(concept_map.conflicts_with(concept)):
         if opposite in role_concepts:
             add_once(fit.conflicts, (label, concept_map.label(opposite), role_concepts[opposite]))

@@ -1,15 +1,8 @@
-"""The main step: check every role, score it, put it in a tier, then rank.
+"""The main matching step. match() checks every role, scores it, gives it a tier and ranks.
 
-match() is the function most callers need. Give it a volunteer, the
-opportunities and a concept map, and it returns a MatchResult with three lists:
-
-    shortlist   up to 3 recommendations, all based on confirmed facts
-    to_check    roles that could suit, but need something confirmed first
-    others      every other role, with the reason it was left out
-
-Unconfirmed roles are kept off the shortlist on purpose. A referral that looks
-right but falls through later creates more work for a coordinator, so a role
-is only recommended once nothing about it is still in doubt.
+Only roles with nothing left to confirm go on the shortlist. Roles that could
+suit but need something checked go in to_check, so a coordinator doesn't
+refer someone to a role that falls through later.
 """
 
 from __future__ import annotations
@@ -26,11 +19,10 @@ from .models import FAIL, UNKNOWN, Check, InputError, Opportunity, Volunteer
 from .restricted import Verification, verified_for
 from .validation import problems_with_opportunities, problems_with_verifications, problems_with_volunteer
 
-MAX_RECOMMENDATIONS = 3  # the brief asks for up to three
+MAX_RECOMMENDATIONS = 3
 
 
 class Tier:
-    """The five places a role can end up."""
     STRONG = "strong fit"
     WEAKER = "weaker but viable"
     UNCONFIRMED = "unconfirmed"
@@ -40,7 +32,7 @@ class Tier:
     ORDER = [STRONG, WEAKER, UNCONFIRMED, NO_MATCH, EXCLUDED]
 
 
-# Rules the matcher always follows, shown with every result.
+# Shown with every result, so the assumptions are visible
 RULES = [
     "A missing fact is treated as unknown. It never counts as a pass or a fail.",
     "Only roles with nothing left to confirm are recommended. Roles that could suit "
@@ -61,7 +53,7 @@ RULES = [
 @dataclass
 class Settings:
     max_results: int = MAX_RECOMMENDATIONS
-    strong_fit_from: float = 0.75  # fit score at which a role counts as a strong fit
+    strong_fit_from: float = 0.75
 
     def problems(self) -> list[str]:
         if not isinstance(self.max_results, int) or not 1 <= self.max_results <= MAX_RECOMMENDATIONS:
@@ -71,12 +63,11 @@ class Settings:
 
 @dataclass
 class Candidate:
-    """One opportunity, as judged for one volunteer."""
     opportunity: Opportunity
-    concepts: dict[str, str]  # what we read in the listing: concept -> phrase
+    concepts: dict[str, str]
     checks: list[Check]
     fit: Fit
-    fit_level: str = ""       # "strong", "partial" or "none"
+    fit_level: str = ""  # "strong", "partial" or "none"
     tier: str = ""
 
     @property
@@ -89,7 +80,7 @@ class Candidate:
 
     @property
     def travel_miles(self) -> float:
-        """Used to break ties. Online counts as no travel, unknown as furthest."""
+        # only used to break ties
         if self.opportunity.mode == "online":
             return 0.0
         if self.opportunity.distance_miles is None:
@@ -105,14 +96,13 @@ class MatchResult:
     to_check: list[Candidate]
     others: list[Candidate]
     summary: list[str]
-    rules: list[str]           # what the matcher always does
-    input_notes: list[str]     # how this volunteer's details were entered
-    interest_notes: list[str]  # how each interest was read
-    verified: frozenset = frozenset()  # coordinator checks used, as (credential, role id) pairs
+    rules: list[str]
+    input_notes: list[str]
+    interest_notes: list[str]
+    verified: frozenset = frozenset()
 
     @property
     def assumptions(self) -> list[str]:
-        """Everything above in one list, for when grouping is not needed."""
         return self.rules + self.input_notes + self.interest_notes
 
     def find(self, opportunity_id: str) -> Candidate:
@@ -124,8 +114,6 @@ class MatchResult:
 
 def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: ConceptMap,
           settings: Optional[Settings] = None, verifications: list[Verification] = ()) -> MatchResult:
-    """verifications are the coordinator's restricted records. They are passed in
-    separately and joined to the volunteer here, by id, without changing the volunteer."""
     settings = settings or Settings()
 
     problems = settings.problems()
@@ -135,6 +123,7 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
     if problems:
         raise InputError(problems)
 
+    # coordinator records are joined here by id, the volunteer object isn't changed
     verified = frozenset(verified_for(volunteer.id, verifications))
 
     interests, interest_notes = read_interests(volunteer.preferences, concept_map)
@@ -145,8 +134,7 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
 
     candidates = [judge(o, volunteer, interests, concept_map, settings, verified) for o in opportunities]
 
-    # Best fit first. Ties go to the shorter journey, then alphabetical order,
-    # so the same input always gives the same order.
+    # best fit first, then shorter journey, then title so the order is always the same
     candidates.sort(key=lambda c: (-c.fit.score, c.travel_miles, c.opportunity.title))
 
     confirmed = [c for c in candidates if c.tier in (Tier.STRONG, Tier.WEAKER)]
@@ -157,7 +145,7 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
 
     listed_ids = {c.opportunity.id for c in shortlist + to_check}
     others = [c for c in candidates if c.opportunity.id not in listed_ids]
-    others.sort(key=lambda c: Tier.ORDER.index(c.tier))  # stable, so fit order is kept within a tier
+    others.sort(key=lambda c: Tier.ORDER.index(c.tier))
 
     return MatchResult(
         volunteer=volunteer,
@@ -187,7 +175,6 @@ def _verification_notes(volunteer, verified, opportunities) -> list[str]:
 
 
 def judge(opportunity, volunteer, interests, concept_map, settings, verified=frozenset()) -> Candidate:
-    """Run the checks and the fit score for one opportunity, then pick its tier."""
     concepts = concept_map.find_concepts(opportunity.full_text)
 
     candidate = Candidate(
@@ -197,13 +184,13 @@ def judge(opportunity, volunteer, interests, concept_map, settings, verified=fro
         fit=score_fit(concepts, interests, concept_map),
     )
     candidate.fit_level = _fit_level(candidate.fit, settings)
-    candidate.tier = _choose_tier(candidate)
+    candidate.tier = _pick_tier(candidate)
     return candidate
 
 
 def _fit_level(fit: Fit, settings: Settings) -> str:
     if not fit.judged:
-        return "partial"  # nothing to judge against, so neither strong nor none
+        return "partial"
     if fit.score >= settings.strong_fit_from:
         return "strong"
     if fit.score > 0:
@@ -211,7 +198,7 @@ def _fit_level(fit: Fit, settings: Settings) -> str:
     return "none"
 
 
-def _choose_tier(candidate: Candidate) -> str:
+def _pick_tier(candidate: Candidate) -> str:
     if candidate.failed_checks:
         return Tier.EXCLUDED
     if candidate.fit_level == "none":
@@ -238,19 +225,18 @@ def summarise(shortlist, to_check, candidates, settings) -> list[str]:
             f"confirmed information, so fewer than {settings.max_results} are shown."
         )
 
-    best_unconfirmed = [c for c in to_check if c.fit_level == "strong"]
-    no_strong_recommendation = not any(c.tier == Tier.STRONG for c in shortlist)
-    if best_unconfirmed and no_strong_recommendation:
-        names = ", ".join(c.opportunity.title for c in best_unconfirmed)
+    strong_but_unconfirmed = [c for c in to_check if c.fit_level == "strong"]
+    if strong_but_unconfirmed and not any(c.tier == Tier.STRONG for c in shortlist):
+        names = ", ".join(c.opportunity.title for c in strong_but_unconfirmed)
         lines.append(f"The closest match needs something confirmed first: {names}.")
 
     if not shortlist and not to_check:
-        lines.extend(_why_nothing_was_found(candidates, tiers))
+        lines.extend(_empty_reasons(candidates, tiers))
 
     return lines
 
 
-def _why_nothing_was_found(candidates, tiers) -> list[str]:
+def _empty_reasons(candidates, tiers) -> list[str]:
     lines = []
 
     first_reasons = Counter(c.failed_checks[0].name for c in candidates if c.tier == Tier.EXCLUDED)

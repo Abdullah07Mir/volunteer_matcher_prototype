@@ -1,10 +1,4 @@
-"""Plain-language explanations for each result.
-
-Every shortlisted role gets two short notes. One is for the volunteer: why it
-was suggested and what is still unknown. The other is for the coordinator:
-what to check before referring. These functions only build sentences, so the
-terminal and the web page say the same thing.
-"""
+"""Builds the explanation text for each role: one note for the volunteer, one for the coordinator."""
 
 from __future__ import annotations
 
@@ -21,8 +15,7 @@ def tier_label(candidate: Candidate) -> str:
 
 
 def reasons_for_volunteer(candidate: Candidate) -> str:
-    # The "no requirement listed" check is left out. It is not a reason to pick
-    # a role, and the coordinator note already mentions it.
+    # skip "no requirement listed", it isn't a reason to pick the role
     reasons = [
         check.detail
         for check in candidate.checks
@@ -37,7 +30,6 @@ def reasons_for_volunteer(candidate: Candidate) -> str:
 
 
 def gaps(candidate: Candidate) -> list[str]:
-    """Ways the role falls short of what the volunteer asked for."""
     fit = candidate.fit
     lines = []
 
@@ -67,7 +59,6 @@ def note_for_coordinator(candidate: Candidate) -> str:
 
 
 def why_left_out(candidate: Candidate) -> str:
-    """A one-line reason for a role that did not make the shortlist."""
     if candidate.tier == Tier.EXCLUDED:
         return " ".join(check.detail for check in candidate.failed_checks)
 

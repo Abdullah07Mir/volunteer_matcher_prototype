@@ -1,6 +1,5 @@
 <form method="post" action="/">
-  <!-- Pressing Enter in a text box should find matches, not re-read the text.
-       Browsers use the first submit button for that, so this one comes first, out of sight. -->
+  <!-- hidden default button so Enter runs Find matches, not the text reader -->
   <button type="submit" name="action" value="match" class="enter-key" tabindex="-1" aria-hidden="true"></button>
   <input type="hidden" name="volunteer_id" value="$volunteer_id">
 

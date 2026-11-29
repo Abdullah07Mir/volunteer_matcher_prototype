@@ -1,9 +1,4 @@
-"""Building the HTML for the web page.
-
-The page layout and styles are in templates/page.html and the form is in
-templates/form.html. This file fills them in with the form values and the
-match result. Every piece of text from the user or the data is escaped.
-"""
+"""HTML for the web page. Layout is in templates/, and all user text is escaped."""
 
 from __future__ import annotations
 
@@ -25,7 +20,6 @@ FORM = Template((TEMPLATES / "form.html").read_text(encoding="utf-8"))
 
 TIMES = ["daytime", "evening"]
 
-# CSS class for each tier, used to colour the cards and badges.
 TIER_STYLE = {
     Tier.STRONG: "strong",
     Tier.WEAKER: "weaker",
@@ -51,7 +45,6 @@ def render_problems(problems: list[str]) -> str:
 
 
 
-# ---- the form --------------------------------------------------------------
 
 def render_form(form: VolunteerForm, opportunities=(), reading=None) -> str:
     return FORM.substitute(
@@ -72,7 +65,6 @@ def render_form(form: VolunteerForm, opportunities=(), reading=None) -> str:
 
 
 def _interest_boxes(interests: list[tuple[str, str]]) -> str:
-    # Show the volunteer's interests, then empty boxes up to INTEREST_BOXES.
     filled = list(interests)
     while len(filled) < INTEREST_BOXES:
         filled.append(("", "medium"))
@@ -98,7 +90,6 @@ def _notes(notes) -> str:
 
 
 def render_reading(reading: StatementReading) -> str:
-    """Show what was read from the text, and the words each value came from."""
     rows = []
     for name, label in FIELD_NAMES.items():
         found = getattr(reading, name)
@@ -142,7 +133,6 @@ def dropdown(name: str, choices: dict, chosen: str) -> str:
     return f'<select name="{name}">' + "".join(options) + "</select>"
 
 
-# ---- the results -----------------------------------------------------------
 
 def render_results(result, comparisons=None) -> str:
     parts = ['<section class="results">', "<h2>Recommended</h2>"]
@@ -269,7 +259,6 @@ def _comparison_table(result, comparisons) -> str:
     )
 
 
-# ---- the records -----------------------------------------------------------
 
 def render_records(opportunities, concept_map) -> str:
     rows = []

@@ -1,4 +1,4 @@
-"""Showing a match result as plain text in the terminal."""
+"""Plain text output for the terminal."""
 
 from __future__ import annotations
 
@@ -45,7 +45,6 @@ def format_comparison(result, comparisons) -> str:
 
 
 def format_changes(before, after) -> str:
-    """What changed from one result to the next, such as Case A to Case B."""
     first, second = before.volunteer.name.split(":")[0], after.volunteer.name.split(":")[0]
     lines = ["=" * WIDTH, f"WHAT CHANGED FROM {first.upper()} TO {second.upper()}", ""]
 

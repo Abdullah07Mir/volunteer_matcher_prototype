@@ -1,7 +1,6 @@
-"""Matching volunteers to opportunities, for the TeamKinetic x NTU KTP exercise.
+"""Volunteer to opportunity matching. No printing or web code in here, that's in interface/.
 
-This package only makes decisions. It does not print anything or serve web
-pages; that is done in the interface package. Typical use:
+Example:
 
     from matcher import ConceptMap, load_opportunities, load_volunteer, match
 

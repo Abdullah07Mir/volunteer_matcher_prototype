@@ -1,10 +1,4 @@
-"""Hard checks: can this volunteer do this role at all?
-
-These run before any ranking, so a role that fails one is left out however
-well it matches the volunteer's interests. When a fact is missing, the check
-returns UNKNOWN and says what a coordinator would need to find out. It never
-guesses in either direction.
-"""
+"""Hard checks. These decide whether a role is possible at all, before any ranking."""
 
 from __future__ import annotations
 
@@ -16,11 +10,8 @@ FROM_COORDINATOR = "coordinator's restricted records"
 
 
 def run_all_checks(opportunity: Opportunity, volunteer: Volunteer, verified: frozenset = frozenset()) -> list[Check]:
-    """verified holds the coordinator's checks for this volunteer, as (credential, role id) pairs.
-
-    It is passed in separately, never read from the volunteer, because it comes
-    from restricted records rather than from what the volunteer says.
-    """
+    # verified = (credential, role id) pairs from coordinator records, passed in
+    # separately because it never comes from the volunteer.
     checks = [
         check_availability(opportunity, volunteer),
         check_location(opportunity, volunteer),
@@ -38,18 +29,16 @@ def check_availability(opportunity: Opportunity, volunteer: Volunteer) -> Check:
         )
 
     when = f"{DAY_NAMES.get(opportunity.day, opportunity.day)} {opportunity.time}"
-    free_then = opportunity.day in volunteer.days and opportunity.time in volunteer.times
-
-    if free_then:
+    if opportunity.day in volunteer.days and opportunity.time in volunteer.times:
         return passed("availability", f"{when}, which fits when you are free.")
     return failed("availability", f"{when}, which is outside the times you gave.")
 
 
 def check_location(opportunity: Opportunity, volunteer: Volunteer) -> Check:
     if opportunity.mode == "online":
-        return _check_online_role(volunteer)
+        return _check_online(volunteer)
     if opportunity.mode == "in_person":
-        return _check_in_person_role(opportunity, volunteer)
+        return _check_in_person(opportunity, volunteer)
 
     return unknown(
         "location",
@@ -58,13 +47,13 @@ def check_location(opportunity: Opportunity, volunteer: Volunteer) -> Check:
     )
 
 
-def _check_online_role(volunteer: Volunteer) -> Check:
+def _check_online(volunteer: Volunteer) -> Check:
     if volunteer.online_ok:
         return passed("location", "Online, so there is no travel.")
     return failed("location", "Online only, and you need an in-person role.")
 
 
-def _check_in_person_role(opportunity: Opportunity, volunteer: Volunteer) -> Check:
+def _check_in_person(opportunity: Opportunity, volunteer: Volunteer) -> Check:
     if not volunteer.in_person_ok:
         return failed("location", "In person, and you can only volunteer online.")
 
@@ -95,33 +84,25 @@ def _check_in_person_role(opportunity: Opportunity, volunteer: Volunteer) -> Che
 
 
 def check_requirements(opportunity: Opportunity, volunteer: Volunteer, verified: frozenset = frozenset()) -> list[Check]:
-    # "None listed" only tells us the record is silent. We take the record as it
-    # stands rather than inventing checks, and the assumptions say so.
+    # "None listed" means the record is silent, so we don't invent extra checks
     if not opportunity.requirements:
         return [passed("requirements", "No extra requirement is listed on the record.")]
 
-    return [_check_one_requirement(requirement, opportunity, volunteer, verified)
-            for requirement in opportunity.requirements]
+    return [_check_requirement(req, opportunity, volunteer, verified) for req in opportunity.requirements]
 
 
-def _check_one_requirement(requirement: str, opportunity: Opportunity, volunteer: Volunteer, verified) -> Check:
-    """A requirement is only met when it has been verified for this particular role.
-
-    Holding a clearance is not the same as holding one that is valid here. The
-    volunteer in the cases has a clearance but does not know if it covers a new
-    role, which is exactly the gap this check is meant to show.
-    """
+def _check_requirement(requirement: str, opportunity: Opportunity, volunteer: Volunteer, verified) -> Check:
     label = requirement.replace("_", " ")
     name = f"requirement: {label}"
-    held = volunteer.credentials.get(requirement)  # what the volunteer says, not checked
+    held = volunteer.credentials.get(requirement)
 
+    # Holding a clearance isn't enough, it has to be verified for this role
     if (requirement, opportunity.id) in verified:
         return passed(name, f"Needs a verified {label}, and yours has been verified for this role.",
                       source=FROM_COORDINATOR)
 
     if held == "no":
-        # Counted as a fail for this shortlist. In practice the organisation may be
-        # able to arrange a new check, which a coordinator could still offer.
+        # treated as a fail here, although an organisation might arrange a new check
         return failed(name, f"Needs a verified {label}, and you do not have one at the moment.",
                       source=FROM_VOLUNTEER)
 
@@ -140,8 +121,6 @@ def _check_one_requirement(requirement: str, opportunity: Opportunity, volunteer
         source=FROM_VOLUNTEER,
     )
 
-
-# Small helpers, so that each check above reads like a sentence.
 
 def passed(name: str, detail: str, source: str = FROM_RECORD) -> Check:
     return Check(name, PASS, detail, source)

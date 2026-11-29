@@ -55,12 +55,12 @@ class VolunteerInput(unittest.TestCase):
         volunteer.credentials = {CLEARANCE: "maybe"}
         self.assertIn("must be yes, no or unknown", self.problems(volunteer)[0])
 
-    def test_empty_interest_and_bad_importance_are_reported(self):
+    def test_bad_interest(self):
         volunteer = case("A")
         volunteer.preferences = [Preference("", 0)]
         self.assertEqual(len(self.problems(volunteer)), 2)
 
-    def test_match_refuses_bad_input_and_lists_every_problem(self):
+    def test_match_lists_all_problems(self):
         volunteer = case("A")
         volunteer.days = ["Funday"]
         volunteer.max_travel_miles = -5
@@ -70,7 +70,6 @@ class VolunteerInput(unittest.TestCase):
 
 
 class BadFiles(unittest.TestCase):
-    """A panel member editing a copy of a case file should get a clear message, never a crash."""
 
     def write(self, text):
         import tempfile
@@ -114,7 +113,7 @@ class CoordinatorRecords(unittest.TestCase):
         record = Verification("case_volunteer", CLEARANCE, "made_up_role")
         self.assertIn("'made_up_role', which is not a known role", problems_with_verifications([record], OPPORTUNITIES)[0])
 
-    def test_a_record_for_a_role_that_does_not_need_it_is_reported(self):
+    def test_record_for_role_without_requirement(self):
         record = Verification("case_volunteer", CLEARANCE, "food_parcel_packer")
         self.assertIn("does not ask for one", problems_with_verifications([record], OPPORTUNITIES)[0])
 
@@ -143,7 +142,7 @@ class OpportunityRecords(unittest.TestCase):
     def test_duplicate_ids_are_reported(self):
         self.assertIn("more than one", problems_with_opportunities([OPPORTUNITIES[0], OPPORTUNITIES[0]])[0])
 
-    def test_unknown_field_in_the_file_gives_a_clear_error(self):
+    def test_unknown_field(self):
         import json
         import tempfile
         data = {"opportunities": [{"id": "x", "title": "X", "description": "", "colour": "blue"}]}

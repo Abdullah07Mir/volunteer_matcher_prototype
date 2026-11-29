@@ -1,10 +1,4 @@
-"""Two simple searches to compare the matcher against.
-
-keyword_search ranks roles by how many of the volunteer's words appear in the
-listing. time_and_distance_filter keeps roles that fit the volunteer's time
-and travel, the way a basic search filter would. Neither one reads meaning or
-looks at requirements, and that difference is what the comparison shows.
-"""
+"""Two simple searches (keyword match and a time/distance filter) to compare the matcher with."""
 
 from __future__ import annotations
 
@@ -44,7 +38,7 @@ def keyword_search(opportunities: list[Opportunity], volunteer: Volunteer, limit
         if shared:
             found.append((opportunity, shared))
 
-    # Most shared words first. sort() keeps ties in the order of the records.
+    # sort is stable, so ties stay in record order
     found.sort(key=lambda pair: len(pair[1]), reverse=True)
 
     return [
@@ -62,7 +56,7 @@ def time_and_distance_filter(opportunities: list[Opportunity], volunteer: Volunt
         if free_then and distance is not None:
             kept.append((opportunity, distance))
 
-    # Nearest first. sort() keeps ties in the order of the records.
+    # nearest first
     kept.sort(key=lambda pair: pair[1])
 
     picks = []
@@ -84,11 +78,7 @@ def compare_with_simple_search(result: MatchResult, opportunities: list[Opportun
 
 
 def _distance_if_reachable(opportunity: Opportunity, volunteer: Volunteer):
-    """Distance in miles if a plain filter would keep the role, otherwise None.
-
-    Like a basic "distance <= limit" filter, a role with no recorded distance
-    is quietly dropped.
-    """
+    # like a basic "distance <= limit" filter, so a missing distance is just dropped
     if opportunity.mode == "online":
         return 0.0 if volunteer.online_ok else None
 
@@ -102,7 +92,6 @@ def _distance_if_reachable(opportunity: Opportunity, volunteer: Volunteer):
 
 
 def _differences(comparison: Comparison, result: MatchResult) -> list[str]:
-    """What the simple search got wrong or missed, judged by the matcher's checks."""
     notes = []
     picked_ids = set()
 

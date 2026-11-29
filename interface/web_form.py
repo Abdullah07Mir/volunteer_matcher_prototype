@@ -1,11 +1,4 @@
-"""The web form's values, and how they become a Volunteer.
-
-The form can be filled from a case file, from what the browser posted, or
-from a reading of the volunteer's own words. In every case it is turned into a
-Volunteer the same way, so the matcher sees no difference between them.
-Checking the values is left to the matcher's own validation, so the rules live
-in one place.
-"""
+"""Form values for the web page, and turning them into a Volunteer."""
 
 from __future__ import annotations
 
@@ -30,7 +23,7 @@ CLEARANCE_CHOICES = {
 
 @dataclass
 class VolunteerForm:
-    """Everything on the page. It is the volunteer's view, so it only holds what the volunteer says."""
+    # volunteer's view only - nothing here can verify a clearance
     volunteer_id: str = "web_volunteer"
     name: str = "Your volunteer"
     statement: str = ""
@@ -72,7 +65,6 @@ class VolunteerForm:
 
     @classmethod
     def from_posted_fields(cls, fields: dict) -> "VolunteerForm":
-        """fields is what urllib.parse.parse_qs gives for the posted form."""
         def value(key: str, default: str = "") -> str:
             return fields.get(key, [default])[0].strip()
 
@@ -82,7 +74,7 @@ class VolunteerForm:
             if text:
                 interests.append((text, value(f"importance_{i}", "medium")))
 
-        # A checkbox that is not ticked is simply missing from the posted fields.
+        # unticked checkboxes aren't sent at all
         return cls(
             volunteer_id=value("volunteer_id", "web_volunteer"),
             statement=value("statement"),
@@ -98,7 +90,7 @@ class VolunteerForm:
         )
 
     def to_volunteer(self) -> tuple[Volunteer, list[str]]:
-        """Build a Volunteer. Also returns any problem reading the form itself."""
+        """Returns (volunteer, problems)."""
         problems = []
 
         max_miles = None
@@ -130,11 +122,7 @@ class VolunteerForm:
 
 
     def fill_from(self, reading: StatementReading) -> None:
-        """Copy in every value the reading found. Anything it did not find is left as it was.
-
-        This is what lets someone write everything, fill in everything by hand,
-        or do some of each.
-        """
+        """Copy in what the reading found and leave the other fields as they are."""
         if reading.days:
             self.days = reading.days.value
         if reading.times:
@@ -146,7 +134,7 @@ class VolunteerForm:
         if reading.max_miles:
             self.max_miles = f"{reading.max_miles.value:g}"
         if reading.clearance_held:
-            # This is only what the volunteer says. Verification comes from coordinator records, never from text.
+            # only what they say they hold - verification never comes from text
             self.clearance_held = reading.clearance_held.value
 
         new_notes = reading.notes()

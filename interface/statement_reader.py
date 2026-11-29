@@ -1,14 +1,7 @@
-"""Reading a volunteer's own description and suggesting values for the form.
+"""Reads a volunteer's description in plain English and suggests values for the form.
 
-This sits in front of the matcher and is not part of it. It only suggests:
-
-  - every value it finds is shown with the words it came from,
-  - anything it cannot find is left alone and flagged, never guessed,
-  - nothing is matched until a person has checked the form.
-
-It reads with simple rules rather than a language model, so it runs without an
-account or API key and every reading can be traced. The cost is that it only
-understands the patterns written here, which is why the person always checks.
+Rule based, no language model. It only fills the form - the person checks it
+before anything is matched, and anything it can't find is left alone.
 """
 
 from __future__ import annotations
@@ -27,8 +20,7 @@ WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
 WEEKEND = ["Sat", "Sun"]
 ALL_DAYS = list(DAY_NAMES)
 
-# Full names, plurals and common short forms. "sat" and "sun" are left out on
-# purpose, because "I sat" and "the sun" would be misread.
+# no "sat" or "sun" - they'd catch "I sat" and "the sun"
 DAY_WORDS = {
     "monday": "Mon", "mon": "Mon",
     "tuesday": "Tue", "tue": "Tue", "tues": "Tue",
@@ -45,12 +37,12 @@ NUMBER_WORDS = {
     "fifteen": 15, "twenty": 20,
 }
 
-# Words that turn the rest of a clause into "not this", as in "except Fridays".
+# everything after one of these is "not this", e.g. "except Fridays"
 NEGATIVE = r"\b(?:except|apart from|not|no|never|can't|cannot|can not|don't|won't|unable to)\b"
 
 CLEARANCE_WORDS = r"\b(?:safeguarding|dbs|clearance|background check|disclosure)\b"
 
-# Lower importance for interests that come with words like these.
+
 MEDIUM_WORDS = ["ideally", "if possible", "preferably", "would be nice", "a bonus", "if i can"]
 LOW_WORDS = ["maybe", "not essential", "don't mind", "not fussed"]
 
@@ -92,11 +84,7 @@ class StatementReading:
         return [label for name, label in FIELD_NAMES.items() if name not in self.found_fields()]
 
     def notes(self) -> list[Note]:
-        """One note per piece of the statement, saying what it was read as.
-
-        A piece that filled two fields gives one note, not two. "I can only
-        volunteer on weekday evenings" covers both days and times.
-        """
+        """One note per piece of text, so "weekday evenings" gives one note for days and times."""
         fields_by_words = {}
         for name in FIELD_NAMES:
             found = getattr(self, name) if name != "interests" else None
@@ -108,8 +96,7 @@ class StatementReading:
             meaning = " and ".join(describe(name, getattr(self, name).value) for name in names)
             notes.append(Note(tuple(names), f"From the statement, '{words}' was read as: {meaning}."))
 
-        # Each interest and its weight is already listed under "How the interests
-        # were read". The only thing to add here is why an interest got less weight.
+        # interests are listed elsewhere, so only note why one got less weight
         for interest in self.interests:
             text, importance = interest.value
             cue = importance_cue(interest.words)
@@ -132,14 +119,10 @@ def read_statement(statement: str, concept_map: ConceptMap) -> StatementReading:
 
 
 def split_into_clauses(statement: str) -> list[str]:
-    """Break the statement at full stops, commas and "but".
-
-    "Online is fine, but I can't travel more than three miles" becomes two
-    clauses, so each can be read on its own.
-    """
+    """Split on full stops, commas and "but", so each part can be read on its own."""
     statement = statement.replace("’", "'").replace("‘", "'")
     clauses = []
-    # A full stop inside a number, as in "2.5 miles", does not end a sentence.
+    # (?!\d) so "2.5 miles" isn't split
     for sentence in re.split(r"[!?;\n]+|\.(?!\d)", statement):
         for clause in re.split(r",|\bbut\b", sentence):
             clause = clause.strip()
@@ -148,7 +131,6 @@ def split_into_clauses(statement: str) -> list[str]:
     return clauses
 
 
-# ---- days and times ----------------------------------------------------------
 
 def _read_days_and_times(clauses: list[str], reading: StatementReading) -> None:
     free_days, not_days, day_words = [], [], []
@@ -169,8 +151,7 @@ def _read_days_and_times(clauses: list[str], reading: StatementReading) -> None:
         if times_yes or times_no:
             time_words.append(clause)
 
-    # Only fill a field from what the volunteer says they CAN do. "I can't do
-    # Mondays" on its own says nothing about which days they are free.
+    # "I can't do Mondays" alone doesn't tell us which days they can do
     days = [d for d in ALL_DAYS if d in free_days and d not in not_days]
     if days:
         reading.days = Found(days, "; ".join(day_words))
@@ -196,7 +177,7 @@ def _days_in(text: str) -> list[str]:
                  r"|\bevery (?:evening|night|morning|afternoon)s?\b", text):
         days += ALL_DAYS
 
-    # Ranges such as "Monday to Thursday" or "mon-fri".
+    # ranges like "Monday to Thursday" or "mon-fri"
     for start, end in re.findall(r"\b([a-z]+?)s?\s+(?:to|through|till|until)\s+([a-z]+?)s?\b", text):
         if start in DAY_WORDS and end in DAY_WORDS:
             first, last = ALL_DAYS.index(DAY_WORDS[start]), ALL_DAYS.index(DAY_WORDS[end])
@@ -214,7 +195,7 @@ def _times_in(text: str) -> list[str]:
     times = []
     if re.search(r"\bevenings?\b|\bafter work\b|\bnights?\b|\bweek ?nights?\b", text):
         times.append("evening")
-    # "after 6pm" or "after 5" means evening. "before 5pm" means daytime.
+    # after 6pm -> evening, before 5pm -> daytime
     for word, hour in re.findall(r"\b(after|before|from)\s+(\d{1,2})(?::\d\d)?\s*(?:pm|p\.m\.)?\b", text):
         if word in ("after", "from") and 5 <= int(hour) <= 11:
             times.append("evening")
@@ -227,7 +208,6 @@ def _times_in(text: str) -> list[str]:
     return times
 
 
-# ---- online and in person ------------------------------------------------------
 
 def _read_online_and_in_person(clauses: list[str], reading: StatementReading) -> None:
     for clause in clauses:
@@ -254,17 +234,13 @@ def _read_online_and_in_person(clauses: list[str], reading: StatementReading) ->
         distance = _miles_in(text)
         if distance is not None and not re.search(NEGATIVE + r".{0,15}\btravel\b.*\bat all\b", text):
             reading.max_miles = Found(distance, clause)
-            # Giving a travel limit means they can travel, so in person is possible.
+            # a travel limit implies they can do in person
             if reading.in_person_ok is None:
                 reading.in_person_ok = Found(True, clause)
 
 
 def _online_said(text: str) -> Optional[bool]:
-    """True, False, or None when the clause says nothing about volunteering online.
-
-    Only phrases about how the volunteer works count. "Help people get online"
-    is an interest, not a statement about volunteering online.
-    """
+    # None if the clause doesn't say. "help people get online" is an interest, not this.
     if not re.search(r"\b(?:online|remotely|remote)\b|\bfrom home\b", text):
         return None
 
@@ -304,7 +280,6 @@ def _miles_in(text: str) -> Optional[float]:
     return float(number) if number[0].isdigit() else float(NUMBER_WORDS[number])
 
 
-# ---- safeguarding clearance ----------------------------------------------------
 
 def _read_clearance(clauses: list[str], reading: StatementReading) -> None:
     for clause in clauses:
@@ -335,7 +310,6 @@ def _read_clearance(clauses: list[str], reading: StatementReading) -> None:
         return
 
 
-# ---- interests -----------------------------------------------------------------
 
 def _read_interests(clauses: list[str], concept_map: ConceptMap, reading: StatementReading) -> None:
     for clause in clauses:
@@ -354,7 +328,7 @@ def _importance(clause: str) -> str:
 
 
 def importance_cue(clause: str) -> Optional[str]:
-    """The word that lowers an interest's importance, such as "ideally", if there is one."""
+    """e.g. "ideally" or "maybe", if the clause has one"""
     text = clause.lower()
     for word in LOW_WORDS + MEDIUM_WORDS:
         if word in text:
@@ -363,7 +337,7 @@ def importance_cue(clause: str) -> Optional[str]:
 
 
 def _tidy_interest(clause: str) -> str:
-    """Drop the lead-in, so "I'd like to help people one to one" becomes "help people one to one"."""
+    # "I'd like to help people one to one" -> "help people one to one"
     text = re.sub(r"^(?:and|so)\s+", "", clause.strip(), flags=re.IGNORECASE)
     text = re.sub(r"^(?:i'd|i would|would|i)\s+(?:really\s+)?(?:like|love|want|prefer|enjoy|hope)\s+(?:to\s+)?",
                   "", text, flags=re.IGNORECASE)
@@ -373,7 +347,6 @@ def _tidy_interest(clause: str) -> str:
     return text.strip() or clause.strip()
 
 
-# ---- helpers -------------------------------------------------------------------
 
 def _split_at_negative(text: str) -> tuple[str, str]:
     found = re.search(NEGATIVE, text)

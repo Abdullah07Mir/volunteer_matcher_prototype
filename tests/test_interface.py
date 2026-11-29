@@ -12,7 +12,7 @@ from matcher import InputError, match
 
 class WebForm(unittest.TestCase):
 
-    def test_a_case_loaded_into_the_form_gives_the_same_result(self):
+    def test_case_file_in_form_same_result(self):
         form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
         volunteer, problems = form.to_volunteer()
 
@@ -42,8 +42,7 @@ class WebForm(unittest.TestCase):
         self.assertEqual(volunteer.credentials[CLEARANCE], "yes")  # what the volunteer says, nothing more
         self.assertEqual(volunteer.preferences[0].weight, 3)
 
-        # A "verified_for" field sent to the page is ignored. The page is the volunteer's
-        # view, so it cannot verify anything. The mentor role still needs a coordinator's check.
+        # verified_for from the page is ignored, the mentor still needs a coordinator
         result = match(volunteer, OPPORTUNITIES, CONCEPTS)
         self.assertEqual(titles(result.shortlist), [])
         self.assertEqual(titles(result.to_check), ["Youth reading mentor"])
@@ -71,7 +70,7 @@ class WebForm(unittest.TestCase):
         page = render_page(form, OPPORTUNITIES, CONCEPTS, result=match(volunteer, OPPORTUNITIES, CONCEPTS))
         self.assertNotIn("<script>", page)
 
-    def test_page_after_reading_shows_the_words_and_carries_the_notes(self):
+    def test_page_after_reading(self):
         from interface.statement_reader import read_statement
         form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
         reading = read_statement("I can no longer volunteer online.", CONCEPTS)
@@ -91,7 +90,7 @@ class WebForm(unittest.TestCase):
 
 class TerminalOutput(unittest.TestCase):
 
-    def test_recommended_and_check_first_are_separate_sections(self):
+    def test_check_first_is_separate(self):
         text = format_result(match(case("B"), OPPORTUNITIES, CONCEPTS))
         recommended = text.split("RECOMMENDED")[1].split("CHECK FIRST")[0]
         check_first = text.split("CHECK FIRST")[1].split("OTHER ROLES")[0]

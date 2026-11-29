@@ -1,12 +1,12 @@
-"""Run the matcher in the terminal.
+"""Terminal version.
 
-    python run.py                        Case A and Case B, then what changed between them
-    python run.py --case B               one case
-    python run.py --case A --compare     side by side with two simple searches
-    python run.py --case A --checks      every hard check, with where each fact came from
-    python run.py --profile my.json      your own volunteer file (copy cases/case_a.json to start)
+    python run.py                     both cases, then what changed between them
+    python run.py --case B            one case
+    python run.py --case A --compare  compare with two simple searches
+    python run.py --case A --checks   show every check and where each fact came from
+    python run.py --profile my.json   your own volunteer file (copy cases/case_a.json)
 
-To describe a volunteer in your own words, or fill in a form, run: python app.py
+For the web page: python app.py
 """
 
 import argparse
@@ -27,7 +27,7 @@ def main():
     try:
         opportunities = load_opportunities(HERE / "data" / "opportunities.json")
         concept_map = ConceptMap.from_file(HERE / "data" / "concepts.json")
-        # Coordinator-only records, loaded on their own and never written into a volunteer's file.
+        # restricted coordinator records, kept separate from the volunteer files
         verifications = load_verifications(HERE / "data" / "restricted" / "verifications.json")
 
         results = []
@@ -39,8 +39,7 @@ def main():
             if args.compare:
                 print(format_comparison(result, compare_with_simple_search(result, opportunities)))
 
-        # Both cases go through the same match() above. This shows how the
-        # result responded to the one thing that changed between them.
+        # both cases went through the same match(), show what changed between them
         if len(results) == 2:
             print(format_changes(results[0], results[1]))
 

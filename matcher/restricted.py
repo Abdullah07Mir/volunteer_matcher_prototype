@@ -1,13 +1,7 @@
-"""Coordinator-only records, kept apart from what volunteers say about themselves.
+"""Coordinator verifications. Restricted data, so kept out of the volunteer's own record.
 
-A volunteer can say "I have a safeguarding clearance". Only a coordinator can
-record that it has been checked and is valid for a particular role. Those
-records are restricted organisational data, so they live in their own file
-and are never written into the volunteer's details.
-
-match() joins them to a volunteer only while it checks that volunteer's
-requirements, using the volunteer's id. The volunteer's own record is not
-changed, and nothing restricted is copied into it.
+match() joins these to a volunteer by id while checking requirements, without
+copying anything into the volunteer.
 """
 
 from __future__ import annotations
@@ -21,7 +15,7 @@ from .models import InputError, read_json_object
 class Verification:
     volunteer_id: str
     credential: str  # e.g. "safeguarding_clearance"
-    role_id: str     # the opportunity it has been checked for
+    role_id: str
 
 
 def load_verifications(path) -> list[Verification]:
@@ -36,7 +30,6 @@ def load_verifications(path) -> list[Verification]:
 
 
 def verified_for(volunteer_id: str, verifications: list[Verification]) -> set[tuple[str, str]]:
-    """The (credential, role id) pairs a coordinator has verified for this volunteer."""
     if not volunteer_id:
         return set()
     return {(v.credential, v.role_id) for v in verifications if v.volunteer_id == volunteer_id}

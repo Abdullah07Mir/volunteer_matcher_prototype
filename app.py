@@ -1,12 +1,6 @@
-"""Run the matcher as a small web page on your own computer.
+"""Web page version: python app.py, then open http://localhost:8000
 
-    python app.py
-
-This opens http://localhost:8000 in your browser. Describe the volunteer in
-your own words and press "Fill in the form from this text", or fill in the
-fields directly, or both. Then press "Find matches". Only the Python standard
-library is used, the page only runs on your own computer, and nothing is sent
-anywhere.
+Runs locally with the standard library only. Nothing is sent anywhere.
 """
 
 import argparse
@@ -27,7 +21,7 @@ CASES = {"A": HERE / "cases" / "case_a.json", "B": HERE / "cases" / "case_b.json
 
 
 class MatcherPage(BaseHTTPRequestHandler):
-    # Loaded once in main() and shared by every request.
+    # loaded once in main()
     opportunities = []
     concept_map = None
     verifications = []  # coordinator-only records, loaded from their own file, never shown on the page
@@ -59,7 +53,7 @@ class MatcherPage(BaseHTTPRequestHandler):
             self.send_html(self.page_with_results(form))
 
     def page_after_reading(self, form: VolunteerForm) -> str:
-        """Fill the form from the volunteer's own words. Matching waits until the person has checked it."""
+        # fill the form only - matching waits until the person has checked it
         if not form.statement:
             problem = "Write something in the box first, then press Fill in the form from this text."
             return self.page_with_problems(form, [problem])
@@ -69,8 +63,7 @@ class MatcherPage(BaseHTTPRequestHandler):
         return render_page(form, self.opportunities, self.concept_map, reading=reading)
 
     def page_with_results(self, form: VolunteerForm) -> str:
-        # Collect problems from reading the form and from the matcher's own
-        # validation, so everything that needs fixing is shown at once.
+        # show form problems and validation problems together
         volunteer, problems = form.to_volunteer()
         try:
             result = match(volunteer, self.opportunities, self.concept_map,
