@@ -20,8 +20,8 @@
   ],
 
   "notes": [
-    "'Weekday evenings' is read as Monday to Friday, evenings only.",
-    "One-to-one is the first thing the volunteer asks for, while digital skills are 'ideally', so one-to-one has the higher weight. Both are treated as preferences, not requirements.",
-    "The volunteer has a safeguarding clearance but does not know if it is valid for a new role. It is recorded as held, but not yet verified for any role. Only a coordinator can verify it for a specific role."
+    {"about": ["days", "times"], "text": "'Weekday evenings' is read as Monday to Friday, evenings only."},
+    {"about": ["interests"], "text": "One-to-one is the first thing the volunteer asks for, while digital skills are 'ideally', so one-to-one has the higher weight. Both are treated as preferences, not requirements."},
+    {"about": ["clearance_held"], "text": "The volunteer has a safeguarding clearance but does not know if it is valid for a new role. It is recorded as held, but not yet verified for any role. Only a coordinator can verify it for a specific role."}
   ]
 }

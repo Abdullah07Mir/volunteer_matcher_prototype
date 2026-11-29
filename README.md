@@ -6,7 +6,9 @@ It takes a volunteer's situation and the 7 fictional opportunity records from th
 
 ## Running it
 
-You need Python 3.8 or later. Nothing else needs to be installed, and there are no accounts or API keys. On some systems the command is `python3` rather than `python`.
+You need Python 3.8 or later. Nothing else needs to be installed, and there are no accounts or API keys. On Windows, use `py` if `python` is not found (for example `py app.py`). On a Mac or Linux it may be `python3`.
+
+If you would rather not run anything, `sample_output.txt` shows the full terminal output for both cases, the comparison with simple search, and what changed between the cases.
 
 **In the browser** (the easiest way to change the input):
 
@@ -31,7 +33,7 @@ python run.py                      # Case A, Case B, then what changed between t
 python run.py --case A --compare   # side by side with keyword search and a simple filter
 python run.py --case A --checks    # every hard check, with where each fact came from
 python run.py --profile my.json    # your own volunteer file (copy cases/case_a.json to start)
-python -m unittest discover tests  # 80 tests
+python -m unittest discover tests  # 94 tests
 ```
 
 ## What the two cases give
@@ -67,6 +69,8 @@ In the result:
 5. **Score the interests.** Only interests are scored, by importance. A role cannot score its way past a failed check.
 6. **Sort into tiers.** Strong fit, weaker but viable, unconfirmed, possible but not a match, or excluded.
 7. **Recommend.** Up to 3 roles with nothing left to confirm, best fit first. Unconfirmed roles go in a separate *check first* list, because a referral that falls through later costs the coordinator time. If fewer than 3 can be recommended, the result says why.
+
+**Every result shows its assumptions in three groups:** the rules the matcher always follows, how this volunteer's details were entered (including which words each value was read from), and how each interest was read. When a field is filled again, older notes about it are replaced, so nothing is said twice.
 
 **Safeguarding is role-specific.** A clearance is recorded as *held* plus *verified for which roles*. Holding one is not enough: the requirement only passes once a coordinator has verified it for that particular role. This matches the volunteer's actual problem, that they do not know if their clearance is valid for a new role.
 
@@ -112,11 +116,12 @@ matcher/changes.py             what changed between two results, such as Case A 
 
 interface/terminal.py          text output
 interface/statement_reader.py  reading the volunteer's own words into the form
+interface/notes.py             notes on how the input was entered, replaced when a field is filled again
 interface/web_form.py          the web form's values, turned into a Volunteer
 interface/web_page.py          builds the page from interface/templates/
 
 tests/test_matching.py         the cases, uncertainty, safeguarding, wording, ranking, what changed
-tests/test_reader.py           reading statements, including that nothing is ever guessed
+tests/test_reader.py           reading statements, including 20 written in other words, and that nothing is ever guessed
 tests/test_validation.py       bad input is caught, good input is not
 tests/test_interface.py        the web form and terminal output
 ```

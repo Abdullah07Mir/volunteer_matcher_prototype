@@ -143,7 +143,7 @@ class ShownToThePerson(unittest.TestCase):
     def test_every_value_comes_with_the_words_it_came_from(self):
         reading = read(CASE_A_STATEMENT)
         self.assertEqual(reading.max_miles.words, "I can't travel more than three miles")
-        self.assertTrue(any("'Online is fine' was read as: can volunteer online" in n for n in reading.notes()))
+        self.assertTrue(any("'Online is fine' was read as: can volunteer online" in note.text for note in reading.notes()))
 
     def test_readings_are_carried_into_the_result_notes(self):
         form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
@@ -155,3 +155,134 @@ class ShownToThePerson(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Fictional statements written in many different ways, none taken from the cases.
+OTHER_STATEMENTS = [
+    "I work full time so I can only help after 6pm on weekdays. I live close by, maybe 2 miles at most. I'm good with computers and phones.",
+    "Retired teacher, free most mornings and afternoons Monday to Wednesday. Happy to help children with reading. I have an up to date DBS.",
+    "I'm a student, free every evening. I can't drive so nothing more than a mile away. I'd love to practise English with people.",
+    "I'd prefer to volunteer from home, online only. Any day works. I like helping older people with technology.",
+    "Weekends only please. I enjoy cooking and working as part of a team. Up to 4 miles is fine.",
+    "I can do Tuesday and Thursday evenings. I don't want to work in a group. One to one would be ideal.",
+    "Happy to help remotely or in person within 3 miles, Wednesdays and Fridays after work. No DBS yet.",
+    "I'm free on Fridays. I'd like to help at a cafe welcoming people.",
+    "I can volunteer on Mondays but not in the evenings.",
+    "Free weekday daytimes, I can travel up to five miles. I'm not sure if my DBS is still valid. Would like to help people fill in forms online.",
+    "I have a car so distance is no problem. Evenings are best. I'd like to support young people.",
+    "I can only do online. Thursday nights. I'm patient and like explaining tech to people one-on-one.",
+    "Every weekday except Wednesday, evenings. 2 miles max. I'd rather not do group sessions.",
+    "My safeguarding check was done last year for a school. I can volunteer Saturdays and Sundays, anywhere within 10 miles. I like reading with kids.",
+    "Help people who struggle with online banking, ideally one to one. Monday evenings. Online is ok.",
+    "I'm free weeknights. Within walking distance only. I like packing food parcels.",
+    "Can do in person only, 1.5 miles max, Tue-Thu evenings, interested in digital skills and teaching a group.",
+    "I don't have any safeguarding clearance. Fridays after 5pm. I love conversation and meeting new people.",
+    "Any time on Saturdays. Not online please. Up to half a mile.",
+    "I'd like to help. I'm flexible.",
+]
+
+
+class AnyStatement(unittest.TestCase):
+    """The reader has to cope with anyone's words, not just the two cases."""
+
+    def test_every_value_quotes_words_that_are_really_in_the_statement(self):
+        for statement in OTHER_STATEMENTS + [CASE_A_STATEMENT]:
+            reading = read(statement)
+            plain = statement.replace("’", "'")
+            found = [getattr(reading, name) for name in
+                     ["days", "times", "online_ok", "in_person_ok", "max_miles", "clearance_held"]]
+            for item in [f for f in found if f] + reading.interests:
+                with self.subTest(statement=statement, words=item.words):
+                    self.assertIn(item.words, plain)
+
+    def test_any_statement_goes_through_the_form_and_matcher_safely(self):
+        from matcher import InputError
+        for statement in OTHER_STATEMENTS:
+            with self.subTest(statement):
+                form = VolunteerForm()
+                form.statement = statement
+                form.fill_from(read(statement))
+                volunteer, _ = form.to_volunteer()
+                try:
+                    result = match(volunteer, OPPORTUNITIES, CONCEPTS)
+                except InputError as error:
+                    self.assertTrue(error.problems)  # missing details are reported, not guessed
+                    continue
+                self.assertLessEqual(len(result.shortlist), 3)
+                for candidate in result.shortlist:
+                    self.assertEqual(candidate.open_questions, [])
+
+    def test_clock_times(self):
+        self.assertEqual(value(read("after 6pm on weekdays").times), ["evening"])
+        self.assertEqual(value(read("Fridays after 5pm").times), ["evening"])
+        self.assertEqual(value(read("any day before 5pm").times), ["daytime"])
+
+    def test_every_evening_means_every_day(self):
+        reading = read("free every evening")
+        self.assertEqual(len(value(reading.days)), 7)
+        self.assertEqual(value(reading.times), ["evening"])
+
+    def test_more_ways_of_saying_online(self):
+        only = read("I can only do online.")
+        self.assertEqual((value(only.online_ok), value(only.in_person_ok)), (True, False))
+        both = read("Happy to help remotely or in person.")
+        self.assertEqual((value(both.online_ok), value(both.in_person_ok)), (True, True))
+        self.assertIs(value(read("I'd like to volunteer from home.").online_ok), True)
+
+    def test_forms_are_an_interest_even_without_the_word_online(self):
+        reading = read("I'd like to help people fill in forms.")
+        self.assertEqual(len(reading.interests), 1)
+        self.assertIn("form_help", CONCEPTS.find_concepts(reading.interests[0].value[0]))
+
+    def test_saying_only_which_times_do_not_work_leaves_times_empty(self):
+        reading = read("I can volunteer on Mondays but not in the evenings.")
+        self.assertIsNone(reading.times)
+        self.assertTrue(any("times were left for you" in remark for remark in reading.remarks))
+
+    def test_things_the_text_does_not_state_are_not_invented(self):
+        self.assertIsNone(read("I have a car so distance is no problem.").max_miles)
+        self.assertIsNone(read("Within walking distance only.").max_miles)
+
+
+class NotesAreNotRepeated(unittest.TestCase):
+
+    def test_one_note_per_piece_of_the_statement(self):
+        notes = read(CASE_A_STATEMENT).notes()
+        days_and_times = [n for n in notes if "weekday evenings" in n.text]
+        self.assertEqual(len(days_and_times), 1)
+        self.assertEqual(set(days_and_times[0].about), {"days", "times"})
+
+    def test_reading_a_case_statement_again_does_not_repeat_anything(self):
+        form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
+        case_notes = [note.text for note in form.notes]
+        form.fill_from(read(form.statement))
+
+        texts = [note.text for note in form.notes]
+        self.assertEqual(len(texts), len(set(texts)))
+        self.assertFalse(set(case_notes) & set(texts))  # replaced by what was read
+
+    def test_notes_about_fields_that_were_not_read_again_are_kept(self):
+        form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_a.json")
+        form.fill_from(read("I can no longer volunteer online."))
+        texts = " ".join(note.text for note in form.notes)
+        self.assertIn("'Weekday evenings' is read as Monday to Friday", texts)
+        self.assertIn("cannot volunteer online", texts)
+
+    def test_a_newer_reading_replaces_an_older_one(self):
+        form = VolunteerForm()
+        form.fill_from(read("I'm free on Mondays."))
+        form.fill_from(read("I'm free on Tuesdays."))
+        day_notes = [note for note in form.notes if "days" in note.about]
+        self.assertEqual(len(day_notes), 1)
+        self.assertIn("Tuesdays", day_notes[0].text)
+
+    def test_notes_survive_from_one_page_to_the_next(self):
+        from interface.notes import Note
+        note = Note(("days", "times"), "A note | with a bar in it")
+        self.assertEqual(Note.decode(note.encode()), note)
+
+    def test_results_group_the_notes(self):
+        result = match(case("A"), OPPORTUNITIES, CONCEPTS)
+        self.assertTrue(any("never taken as verified" in rule for rule in result.rules))
+        self.assertTrue(result.input_notes)
+        self.assertTrue(result.interest_notes)

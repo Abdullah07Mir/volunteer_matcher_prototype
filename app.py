@@ -10,6 +10,7 @@ anywhere.
 """
 
 import argparse
+import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -111,7 +112,11 @@ def main():
     MatcherPage.opportunities = load_opportunities(HERE / "data" / "opportunities.json")
     MatcherPage.concept_map = ConceptMap.from_file(HERE / "data" / "concepts.json")
 
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), MatcherPage)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), MatcherPage)
+    except OSError:
+        print(f"Port {args.port} is already in use. Try another one, for example: python app.py --port 8001")
+        sys.exit(1)
     url = f"http://localhost:{args.port}/"
     print(f"Volunteer matcher running at {url}  (press Ctrl+C to stop)")
 

@@ -118,9 +118,17 @@ def _others_section(result, show_checks: bool) -> list[str]:
 
 
 def _assumptions_section(result) -> list[str]:
+    groups = [
+        ("Rules the matcher always follows", result.rules),
+        ("How the input was entered", result.input_notes),
+        ("How the interests were read", result.interest_notes),
+    ]
     lines = ["", "ASSUMPTIONS"]
-    for note in result.assumptions:
-        lines += wrap(note, first="  - ", rest="    ")
+    for heading, notes in groups:
+        if notes:
+            lines.append(f"  {heading}:")
+            for note in notes:
+                lines += wrap(note, first="  - ", rest="    ")
     lines.append("")
     return lines
 

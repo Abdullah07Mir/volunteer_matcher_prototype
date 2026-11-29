@@ -21,6 +21,8 @@ from matcher.checks import miles as miles_text
 from matcher.concepts import ConceptMap
 from matcher.models import DAY_NAMES
 
+from .notes import Note
+
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
 WEEKEND = ["Sat", "Sun"]
 ALL_DAYS = list(DAY_NAMES)
@@ -78,7 +80,7 @@ class StatementReading:
     max_miles: Optional[Found] = None
     clearance_held: Optional[Found] = None
     interests: list[Found] = field(default_factory=list)  # value is (their words, importance)
-    remarks: list[str] = field(default_factory=list)       # anything worth pointing out
+    remarks: list[str] = field(default_factory=list)       # shown on the page when the text is read
 
     def found_fields(self) -> list[str]:
         found = [name for name in FIELD_NAMES if name != "interests" and getattr(self, name)]
@@ -89,19 +91,33 @@ class StatementReading:
     def not_found(self) -> list[str]:
         return [label for name, label in FIELD_NAMES.items() if name not in self.found_fields()]
 
-    def notes(self) -> list[str]:
-        """One line per value found, saying which words it came from."""
-        lines = []
+    def notes(self) -> list[Note]:
+        """One note per piece of the statement, saying what it was read as.
+
+        A piece that filled two fields gives one note, not two. "I can only
+        volunteer on weekday evenings" covers both days and times.
+        """
+        fields_by_words = {}
         for name in FIELD_NAMES:
-            if name == "interests":
-                continue
-            found = getattr(self, name)
+            found = getattr(self, name) if name != "interests" else None
             if found:
-                lines.append(f"From the statement, '{found.words}' was read as: {describe(name, found.value)}.")
+                fields_by_words.setdefault(found.words, []).append(name)
+
+        notes = []
+        for words, names in fields_by_words.items():
+            meaning = " and ".join(describe(name, getattr(self, name).value) for name in names)
+            notes.append(Note(tuple(names), f"From the statement, '{words}' was read as: {meaning}."))
+
+        # Each interest and its weight is already listed under "How the interests
+        # were read". The only thing to add here is why an interest got less weight.
         for interest in self.interests:
             text, importance = interest.value
-            lines.append(f"From the statement, '{interest.words}' was added as an interest ({importance} importance).")
-        return lines + self.remarks
+            cue = importance_cue(interest.words)
+            if cue:
+                notes.append(Note(("interests",), f"From the statement, '{cue}' was read as lowering "
+                                                  f"the importance of '{text}' to {importance}."))
+
+        return notes
 
 
 def read_statement(statement: str, concept_map: ConceptMap) -> StatementReading:
@@ -164,6 +180,8 @@ def _read_days_and_times(clauses: list[str], reading: StatementReading) -> None:
     times = [t for t in ["daytime", "evening"] if t in free_times and t not in not_times]
     if times:
         reading.times = Found(times, "; ".join(time_words))
+    elif not_times:
+        reading.remarks.append("The statement says which times do not work, but not which times do, so times were left for you to fill in.")
 
 
 def _days_in(text: str) -> list[str]:
@@ -174,7 +192,8 @@ def _days_in(text: str) -> list[str]:
         days += WEEKDAYS
     if re.search(r"\bweekends?\b", text):
         days += WEEKEND
-    if re.search(r"\b(?:any|every) ?day\b|\ball week\b|\b(?:7|seven) days\b", text):
+    if re.search(r"\b(?:any|every) ?day\b|\ball week\b|\b(?:7|seven) days\b"
+                 r"|\bevery (?:evening|night|morning|afternoon)s?\b", text):
         days += ALL_DAYS
 
     # Ranges such as "Monday to Thursday" or "mon-fri".
@@ -195,6 +214,12 @@ def _times_in(text: str) -> list[str]:
     times = []
     if re.search(r"\bevenings?\b|\bafter work\b|\bnights?\b|\bweek ?nights?\b", text):
         times.append("evening")
+    # "after 6pm" or "after 5" means evening. "before 5pm" means daytime.
+    for word, hour in re.findall(r"\b(after|before|from)\s+(\d{1,2})(?::\d\d)?\s*(?:pm|p\.m\.)?\b", text):
+        if word in ("after", "from") and 5 <= int(hour) <= 11:
+            times.append("evening")
+        elif word == "before" and 1 <= int(hour) <= 6:
+            times.append("daytime")
     if re.search(r"\bmornings?\b|\bafternoons?\b|\bday ?times?\b|\bduring the day\b|\blunch ?times?\b", text):
         times.append("daytime")
     if re.search(r"\bany ?time\b|\ball day\b", text):
@@ -208,7 +233,8 @@ def _read_online_and_in_person(clauses: list[str], reading: StatementReading) ->
     for clause in clauses:
         text = clause.lower()
 
-        if re.search(r"\b(?:online only|only online|only remotely)\b", text):
+        if re.search(r"\b(?:online only|only online|only remotely)\b"
+                     r"|\bonly (?:do|volunteer|work|help)(?: it)? (?:online|remotely)\b", text):
             reading.online_ok = Found(True, clause)
             reading.in_person_ok = Found(False, clause)
             continue
@@ -239,7 +265,7 @@ def _online_said(text: str) -> Optional[bool]:
     Only phrases about how the volunteer works count. "Help people get online"
     is an interest, not a statement about volunteering online.
     """
-    if not re.search(r"\b(?:online|remotely|remote)\b", text):
+    if not re.search(r"\b(?:online|remotely|remote)\b|\bfrom home\b", text):
         return None
 
     said_no = (
@@ -254,8 +280,9 @@ def _online_said(text: str) -> Optional[bool]:
     said_yes = (
         re.search(r"\b(?:online|remote)\s+(?:is|would be|works|is also)\s+"
                   r"(?:fine|ok|okay|good|great|possible|an option|no problem)\b", text)
-        or re.search(r"\b(?:volunteer|work|help out|meet)\s+(?:online|remotely)\b", text)
-        or re.search(r"\bonline or in person\b|\bin person or online\b", text)
+        or re.search(r"\b(?:volunteer|work|help out|help|meet)\s+(?:online|remotely)\b", text)
+        or re.search(r"\b(?:volunteer|work|help)\s+from home\b", text)
+        or re.search(r"\b(?:online|remotely|remote) or in person\b|\bin person or (?:online|remotely)\b", text)
     )
     return True if said_yes else None
 
@@ -318,19 +345,29 @@ def _read_interests(clauses: list[str], concept_map: ConceptMap, reading: Statem
 
 
 def _importance(clause: str) -> str:
-    text = clause.lower()
-    if any(word in text for word in LOW_WORDS):
+    cue = importance_cue(clause)
+    if cue in LOW_WORDS:
         return "low"
-    if any(word in text for word in MEDIUM_WORDS):
+    if cue in MEDIUM_WORDS:
         return "medium"
     return "high"
+
+
+def importance_cue(clause: str) -> Optional[str]:
+    """The word that lowers an interest's importance, such as "ideally", if there is one."""
+    text = clause.lower()
+    for word in LOW_WORDS + MEDIUM_WORDS:
+        if word in text:
+            return word
+    return None
 
 
 def _tidy_interest(clause: str) -> str:
     """Drop the lead-in, so "I'd like to help people one to one" becomes "help people one to one"."""
     text = re.sub(r"^(?:and|so)\s+", "", clause.strip(), flags=re.IGNORECASE)
-    text = re.sub(r"^(?:i'd|i would|i)\s+(?:really\s+)?(?:like|love|want|prefer|enjoy|hope)\s+(?:to\s+)?",
+    text = re.sub(r"^(?:i'd|i would|would|i)\s+(?:really\s+)?(?:like|love|want|prefer|enjoy|hope)\s+(?:to\s+)?",
                   "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^(?:i'm\s+|i am\s+)?(?:happy|keen|glad)\s+to\s+", "", text, flags=re.IGNORECASE)
     for word in MEDIUM_WORDS + LOW_WORDS:
         text = re.sub(rf"\b{re.escape(word)}\b\s*", "", text, flags=re.IGNORECASE)
     return text.strip() or clause.strip()

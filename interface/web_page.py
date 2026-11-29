@@ -65,7 +65,7 @@ def render_form(form: VolunteerForm, opportunities, reading=None) -> str:
         statement=escape(form.statement),
         reading=render_reading(reading) if reading else "",
         notes=_notes(form.notes),
-        hidden_notes="".join(f'<input type="hidden" name="note" value="{escape(note)}">' for note in form.notes),
+        hidden_notes="".join(f'<input type="hidden" name="note" value="{escape(note.encode())}">' for note in form.notes),
         days="".join(checkbox("days", day, day in form.days) for day in DAY_NAMES),
         times="".join(checkbox("times", time, time in form.times) for time in TIMES),
         online=checkbox("online", "yes", form.online, label="online"),
@@ -97,10 +97,10 @@ def _interest_boxes(interests: list[tuple[str, str]]) -> str:
     return "\n".join(boxes)
 
 
-def _notes(notes: list[str]) -> str:
+def _notes(notes) -> str:
     if not notes:
         return ""
-    items = "".join(f"<li>{escape(note)}</li>" for note in notes)
+    items = "".join(f"<li>{escape(note.text)}</li>" for note in notes)
     return f"<details><summary>How the input was entered</summary><ul>{items}</ul></details>"
 
 
@@ -170,7 +170,7 @@ def render_results(result, comparisons=None) -> str:
         parts.append("</ul>")
 
     parts.append(_others_table(result.others))
-    parts.append(_assumptions_list(result.assumptions))
+    parts.append(_assumptions(result))
     if comparisons:
         parts.append(_comparison_table(result, comparisons))
 
@@ -232,9 +232,18 @@ def _others_table(others) -> str:
     )
 
 
-def _assumptions_list(assumptions: list[str]) -> str:
-    items = "".join(f"<li>{escape(note)}</li>" for note in assumptions)
-    return f"<h2>Assumptions and how the words were read</h2><ul>{items}</ul>"
+def _assumptions(result) -> str:
+    groups = [
+        ("Rules the matcher always follows", result.rules),
+        ("How the input was entered", result.input_notes),
+        ("How the interests were read", result.interest_notes),
+    ]
+    parts = ["<h2>Assumptions</h2>"]
+    for heading, notes in groups:
+        if notes:
+            items = "".join(f"<li>{escape(note)}</li>" for note in notes)
+            parts.append(f"<h4>{escape(heading)}</h4><ul>{items}</ul>")
+    return "".join(parts)
 
 
 def _comparison_table(result, comparisons) -> str:

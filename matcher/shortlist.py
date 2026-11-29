@@ -39,13 +39,16 @@ class Tier:
     ORDER = [STRONG, WEAKER, UNCONFIRMED, NO_MATCH, EXCLUDED]
 
 
-STANDING_ASSUMPTIONS = [
+# Rules the matcher always follows, shown with every result.
+RULES = [
     "A missing fact is treated as unknown. It never counts as a pass or a fail.",
     "Only roles with nothing left to confirm are recommended. Roles that could suit "
     "but need something checked are listed separately.",
     "A role listed as online needs no travel, so distance is not checked for it.",
     "Where a record lists no requirement, the record is taken as it stands. "
     "That does not prove no check applies.",
+    "A safeguarding clearance only counts once a coordinator has verified it for that role. "
+    "It is never taken as verified from what the volunteer says.",
     "Activity tags such as 'one-to-one support' come from data/concepts.json. "
     "They are our reading of the listing text, not part of the record.",
 ]
@@ -98,7 +101,14 @@ class MatchResult:
     to_check: list[Candidate]
     others: list[Candidate]
     summary: list[str]
-    assumptions: list[str]
+    rules: list[str]           # what the matcher always does
+    input_notes: list[str]     # how this volunteer's details were entered
+    interest_notes: list[str]  # how each interest was read
+
+    @property
+    def assumptions(self) -> list[str]:
+        """Everything above in one list, for when grouping is not needed."""
+        return self.rules + self.input_notes + self.interest_notes
 
     def find(self, opportunity_id: str) -> Candidate:
         for candidate in self.shortlist + self.to_check + self.others:
@@ -117,9 +127,9 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
     if problems:
         raise InputError(problems)
 
-    interests, reading_notes = read_interests(volunteer.preferences, concept_map)
+    interests, interest_notes = read_interests(volunteer.preferences, concept_map)
     if not volunteer.preferences:
-        reading_notes.append("No interests were given, so roles are checked but not ranked for fit.")
+        interest_notes.append("No interests were given, so roles are checked but not ranked for fit.")
 
     candidates = [judge(o, volunteer, interests, concept_map, settings) for o in opportunities]
 
@@ -144,7 +154,9 @@ def match(volunteer: Volunteer, opportunities: list[Opportunity], concept_map: C
         to_check=to_check,
         others=others,
         summary=summarise(shortlist, to_check, candidates, settings),
-        assumptions=STANDING_ASSUMPTIONS + volunteer.notes + reading_notes,
+        rules=list(RULES),
+        input_notes=list(volunteer.notes),
+        interest_notes=interest_notes,
     )
 
 

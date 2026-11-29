@@ -142,8 +142,17 @@ def volunteer_from_dict(data: dict) -> Volunteer:
         credentials=credentials,
         preferences=preferences,
         statement=data.get("statement", ""),
-        notes=list(data.get("notes", [])),
+        notes=[note_text(note) for note in data.get("notes", [])],
     )
+
+
+def note_text(note) -> str:
+    """A note can be plain text, or {"about": [fields], "text": ...} as in the case files.
+
+    The matcher only needs the text. The "about" part is used by the web form,
+    so that a note can be replaced when the field it explains is filled again.
+    """
+    return note["text"] if isinstance(note, dict) else str(note)
 
 
 def short_day(day) -> str:

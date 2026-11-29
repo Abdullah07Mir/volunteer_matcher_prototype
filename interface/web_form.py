@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from matcher import Volunteer, volunteer_from_dict
 from matcher.models import IMPORTANCE, read_json
 
+from .notes import Note, replace_notes
 from .statement_reader import StatementReading
 
 CLEARANCE = "safeguarding_clearance"
@@ -31,7 +32,7 @@ CLEARANCE_CHOICES = {
 class VolunteerForm:
     name: str = "Your volunteer"
     statement: str = ""
-    notes: list[str] = field(default_factory=list)  # how the input was entered, shown with the results
+    notes: list[Note] = field(default_factory=list)  # how the input was entered, shown with the results
     days: list[str] = field(default_factory=list)
     times: list[str] = field(default_factory=list)
     online: bool = False
@@ -57,7 +58,7 @@ class VolunteerForm:
         return cls(
             name=data.get("name", "Volunteer"),
             statement=data.get("statement", ""),
-            notes=data.get("notes", []),
+            notes=[Note.from_case_file(item) for item in data.get("notes", [])],
             days=availability.get("days", []),
             times=availability.get("times", []),
             online=bool(travel.get("online_ok")),
@@ -83,7 +84,7 @@ class VolunteerForm:
         # A checkbox that is not ticked is simply missing from the posted fields.
         return cls(
             statement=value("statement"),
-            notes=fields.get("note", []),
+            notes=[Note.decode(value) for value in fields.get("note", [])],
             days=fields.get("days", []),
             times=fields.get("times", []),
             online="online" in fields,
@@ -121,7 +122,7 @@ class VolunteerForm:
             "travel": {"online_ok": self.online, "in_person_ok": self.in_person, "max_miles": max_miles},
             "credentials": credentials,
             "preferences": preferences,
-            "notes": list(self.notes) or ["Entered through the web form."],
+            "notes": [note.text for note in self.notes] or ["Entered directly in the form."],
         })
         return volunteer, problems
 
@@ -147,14 +148,14 @@ class VolunteerForm:
             if self.clearance_held != "yes":
                 self.clearance_verified_for = []
 
+        new_notes = reading.notes()
         if reading.interests:
             self.interests = [interest.value for interest in reading.interests][:INTEREST_BOXES]
             if len(reading.interests) > INTEREST_BOXES:
-                self.notes.append(f"The statement had more than {INTEREST_BOXES} interests. Only the first {INTEREST_BOXES} were used.")
+                new_notes.append(Note(("interests",), f"The statement had more than {INTEREST_BOXES} interests. "
+                                                      f"Only the first {INTEREST_BOXES} were used."))
 
-        for note in reading.notes():
-            if note not in self.notes:
-                self.notes.append(note)
+        self.notes = replace_notes(self.notes, new_notes, refilled=set(reading.found_fields()))
 
 
 def _importance_name(weight) -> str:

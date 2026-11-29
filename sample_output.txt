@@ -1,0 +1,249 @@
+==============================================================================
+Case A: online or in person
+"I'd like to help people one to one, ideally using the digital support skills
+I already have. I can only volunteer on weekday evenings. Online is fine, but
+I can't travel more than three miles. I don't know if my safeguarding
+clearance is valid for a new role."
+------------------------------------------------------------------------------
+Checked 7 roles: 2 recommended, 2 to check first, 1 possible but not a match,
+2 excluded.
+Only 2 roles can be recommended on confirmed information, so fewer than 3 are
+shown.
+
+RECOMMENDED
+1. Digital access buddy  [strong fit]
+   For the volunteer:   Wednesday evening, which fits when you are free.
+      Online, so there is no travel. Matches one-to-one support (listing says
+      'individually') and digital support (listing says 'get online').
+   For the coordinator: Nothing outstanding. The record lists no extra
+      requirement.
+
+2. Digital skills facilitator  [weaker but viable]
+   For the volunteer:   Friday evening, which fits when you are free. 1 mile
+      away, within your 3 mile limit. Matches digital support (listing says
+      'smartphone').
+   Not a full match:    The listing points to group activity ('group
+      session'), and you asked for one-to-one support.
+   For the coordinator: Nothing outstanding. The record lists no extra
+      requirement.
+
+CHECK FIRST: could suit, but something needs confirming before a referral
+- Form-filling volunteer  [unconfirmed: strong fit if confirmed]
+   For the volunteer:   Thursday evening, which fits when you are free.
+      Matches one-to-one support (listing says 'individually') and digital
+      support (listing says 'online forms').
+   Still unknown:       In person, but the record does not say how far away it
+      is.
+   For the coordinator: Distance is not on the record. Confirm the venue is
+      within 3 miles of the volunteer before referring.
+
+- Youth reading mentor  [unconfirmed: partial fit if confirmed]
+   For the volunteer:   Thursday evening, which fits when you are free. 2
+      miles away, within your 3 mile limit. Matches one-to-one support
+      (listing says 'one to one').
+   Not a full match:    Nothing in the listing points to digital support.
+   Still unknown:       Needs a verified safeguarding clearance. You have one,
+      but it has not been checked for this role yet.
+   For the coordinator: Check the volunteer's existing safeguarding clearance
+      is valid for this role before referring.
+
+OTHER ROLES
+  Food parcel packer  [possible but not a match]
+      Possible, but nothing in the listing matches what you asked for. The
+      listing points to team activity ('small team'), and you asked for one-
+      to-one support.
+  Conversation partner  [excluded]
+      5 miles away, beyond your 3 mile limit.
+  Community café host  [excluded]
+      Tuesday daytime, which is outside the times you gave.
+
+ASSUMPTIONS
+  Rules the matcher always follows:
+  - A missing fact is treated as unknown. It never counts as a pass or a fail.
+  - Only roles with nothing left to confirm are recommended. Roles that could
+    suit but need something checked are listed separately.
+  - A role listed as online needs no travel, so distance is not checked for
+    it.
+  - Where a record lists no requirement, the record is taken as it stands.
+    That does not prove no check applies.
+  - A safeguarding clearance only counts once a coordinator has verified it
+    for that role. It is never taken as verified from what the volunteer says.
+  - Activity tags such as 'one-to-one support' come from data/concepts.json.
+    They are our reading of the listing text, not part of the record.
+  How the input was entered:
+  - 'Weekday evenings' is read as Monday to Friday, evenings only.
+  - One-to-one is the first thing the volunteer asks for, while digital skills
+    are 'ideally', so one-to-one has the higher weight. Both are treated as
+    preferences, not requirements.
+  - The volunteer has a safeguarding clearance but does not know if it is
+    valid for a new role. It is recorded as held, but not yet verified for any
+    role. Only a coordinator can verify it for a specific role.
+  How the interests were read:
+  - 'help people one to one' read as one-to-one support (weight 3).
+  - 'use my digital support skills' read as digital support (weight 2).
+
+------------------------------------------------------------------------------
+COMPARISON: Case A: online or in person
+
+     This matcher                Keyword search              Time and distance filter
+  1  Digital access buddy        Digital access buddy        Digital access buddy
+  2  Digital skills facilitator  Youth reading mentor        Digital skills facilitator
+  3  -                           Form-filling volunteer      Youth reading mentor
+
+  This matcher also lists to check first: Form-filling volunteer, Youth
+  reading mentor.
+
+Keyword search:
+  picked  Digital access buddy: shares the words digital, support, use
+  picked  Youth reading mentor: shares the words one, support
+  picked  Form-filling volunteer: shares the words help, people
+  note    Suggests Youth reading mentor with no warning. Still open: Needs a
+          verified safeguarding clearance. You have one, but it has not been
+          checked for this role yet.
+  note    Suggests Form-filling volunteer with no warning. Still open: In
+          person, but the record does not say how far away it is.
+  note    Does not find Digital skills facilitator, which this matcher
+          recommends.
+
+Time and distance filter:
+  picked  Digital access buddy: available and in range (online)
+  picked  Digital skills facilitator: available and in range (1 mile)
+  picked  Youth reading mentor: available and in range (2 miles)
+  note    Suggests Youth reading mentor with no warning. Still open: Needs a
+          verified safeguarding clearance. You have one, but it has not been
+          checked for this role yet.
+  note    Never mentions Form-filling volunteer, which this matcher flags to
+          check first.
+
+==============================================================================
+Case B: in person only
+"The same volunteer as Case A can no longer volunteer online. Everything else
+stays the same."
+------------------------------------------------------------------------------
+Checked 7 roles: 1 recommended, 2 to check first, 1 possible but not a match,
+3 excluded.
+Only 1 role can be recommended on confirmed information, so fewer than 3 are
+shown.
+The closest match needs something confirmed first: Form-filling volunteer.
+
+RECOMMENDED
+1. Digital skills facilitator  [weaker but viable]
+   For the volunteer:   Friday evening, which fits when you are free. 1 mile
+      away, within your 3 mile limit. Matches digital support (listing says
+      'smartphone').
+   Not a full match:    The listing points to group activity ('group
+      session'), and you asked for one-to-one support.
+   For the coordinator: Nothing outstanding. The record lists no extra
+      requirement.
+
+CHECK FIRST: could suit, but something needs confirming before a referral
+- Form-filling volunteer  [unconfirmed: strong fit if confirmed]
+   For the volunteer:   Thursday evening, which fits when you are free.
+      Matches one-to-one support (listing says 'individually') and digital
+      support (listing says 'online forms').
+   Still unknown:       In person, but the record does not say how far away it
+      is.
+   For the coordinator: Distance is not on the record. Confirm the venue is
+      within 3 miles of the volunteer before referring.
+
+- Youth reading mentor  [unconfirmed: partial fit if confirmed]
+   For the volunteer:   Thursday evening, which fits when you are free. 2
+      miles away, within your 3 mile limit. Matches one-to-one support
+      (listing says 'one to one').
+   Not a full match:    Nothing in the listing points to digital support.
+   Still unknown:       Needs a verified safeguarding clearance. You have one,
+      but it has not been checked for this role yet.
+   For the coordinator: Check the volunteer's existing safeguarding clearance
+      is valid for this role before referring.
+
+OTHER ROLES
+  Food parcel packer  [possible but not a match]
+      Possible, but nothing in the listing matches what you asked for. The
+      listing points to team activity ('small team'), and you asked for one-
+      to-one support.
+  Digital access buddy  [excluded]
+      Online only, and you need an in-person role.
+  Conversation partner  [excluded]
+      5 miles away, beyond your 3 mile limit.
+  Community café host  [excluded]
+      Tuesday daytime, which is outside the times you gave.
+
+ASSUMPTIONS
+  Rules the matcher always follows:
+  - A missing fact is treated as unknown. It never counts as a pass or a fail.
+  - Only roles with nothing left to confirm are recommended. Roles that could
+    suit but need something checked are listed separately.
+  - A role listed as online needs no travel, so distance is not checked for
+    it.
+  - Where a record lists no requirement, the record is taken as it stands.
+    That does not prove no check applies.
+  - A safeguarding clearance only counts once a coordinator has verified it
+    for that role. It is never taken as verified from what the volunteer says.
+  - Activity tags such as 'one-to-one support' come from data/concepts.json.
+    They are our reading of the listing text, not part of the record.
+  How the input was entered:
+  - Only one fact changes from Case A: online is no longer possible.
+  - 'Weekday evenings' is read as Monday to Friday, evenings only.
+  - One-to-one is the first thing the volunteer asks for, while digital skills
+    are 'ideally', so one-to-one has the higher weight. Both are treated as
+    preferences, not requirements.
+  - The volunteer has a safeguarding clearance but does not know if it is
+    valid for a new role. It is recorded as held, but not yet verified for any
+    role. Only a coordinator can verify it for a specific role.
+  How the interests were read:
+  - 'help people one to one' read as one-to-one support (weight 3).
+  - 'use my digital support skills' read as digital support (weight 2).
+
+------------------------------------------------------------------------------
+COMPARISON: Case B: in person only
+
+     This matcher                Keyword search              Time and distance filter
+  1  Digital skills facilitator  Digital access buddy        Digital skills facilitator
+  2  -                           Youth reading mentor        Youth reading mentor
+  3  -                           Form-filling volunteer      Food parcel packer
+
+  This matcher also lists to check first: Form-filling volunteer, Youth
+  reading mentor.
+
+Keyword search:
+  picked  Digital access buddy: shares the words digital, support, use
+  picked  Youth reading mentor: shares the words one, support
+  picked  Form-filling volunteer: shares the words help, people
+  note    Suggests Digital access buddy, which fails a hard check: Online
+          only, and you need an in-person role.
+  note    Suggests Youth reading mentor with no warning. Still open: Needs a
+          verified safeguarding clearance. You have one, but it has not been
+          checked for this role yet.
+  note    Suggests Form-filling volunteer with no warning. Still open: In
+          person, but the record does not say how far away it is.
+  note    Does not find Digital skills facilitator, which this matcher
+          recommends.
+
+Time and distance filter:
+  picked  Digital skills facilitator: available and in range (1 mile)
+  picked  Youth reading mentor: available and in range (2 miles)
+  picked  Food parcel packer: available and in range (2 miles)
+  note    Suggests Youth reading mentor with no warning. Still open: Needs a
+          verified safeguarding clearance. You have one, but it has not been
+          checked for this role yet.
+  note    Suggests Food parcel packer, which matches nothing the volunteer
+          asked for.
+  note    Never mentions Form-filling volunteer, which this matcher flags to
+          check first.
+
+==============================================================================
+WHAT CHANGED FROM CASE A TO CASE B
+
+In the input:
+  - Can volunteer online: yes -> no
+
+In the result:
+  - Digital access buddy: recommended #1 -> excluded. Why: Online only, and
+    you need an in-person role.
+  - Digital skills facilitator: recommended #2 -> recommended #1. Its own
+    checks and fit did not change. It moved because other roles moved.
+
+  Unchanged: Form-filling volunteer (check first); Youth reading mentor (check
+  first); Food parcel packer (possible but not a match); Conversation partner
+  (excluded); Community café host (excluded).
+
