@@ -131,8 +131,11 @@ Time and distance filter:
 
 ==============================================================================
 Case B: in person only
-"The same volunteer as Case A can no longer volunteer online. Everything else
-stays the same."
+"I'd like to help people one to one, ideally using the digital support skills
+I already have. I can only volunteer on weekday evenings. I can no longer
+volunteer online, so it has to be in person, and I can't travel more than
+three miles. I don't know if my safeguarding clearance is valid for a new
+role."
 ------------------------------------------------------------------------------
 Checked 7 roles: 1 recommended, 2 to check first, 1 possible but not a match,
 3 excluded.

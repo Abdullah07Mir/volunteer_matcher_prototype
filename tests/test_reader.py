@@ -87,6 +87,15 @@ class NeverGuesses(unittest.TestCase):
         self.assertEqual(form.max_miles, "3")
         self.assertEqual(form.times, ["evening"])
 
+    def test_case_b_statement_reads_as_case_b(self):
+        form = VolunteerForm.from_case_file(PROJECT / "cases" / "case_b.json")
+        typed = VolunteerForm(statement=form.statement)
+        typed.fill_from(read(form.statement))
+        self.assertEqual(
+            (typed.days, typed.times, typed.online, typed.in_person, typed.max_miles, typed.clearance_held),
+            (form.days, form.times, form.online, form.in_person, form.max_miles, form.clearance_held),
+        )
+
     def test_only_negative_days(self):
         reading = read("I can't do Mondays.")
         self.assertIsNone(reading.days)
