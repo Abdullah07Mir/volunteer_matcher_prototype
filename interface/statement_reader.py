@@ -1,9 +1,3 @@
-"""Reads a volunteer's description in plain English and suggests values for the form.
-
-Rule based, no language model. It only fills the form - the person checks it
-before anything is matched, and anything it can't find is left alone.
-"""
-
 from __future__ import annotations
 
 import re

@@ -1,5 +1,3 @@
-"""Two simple searches (keyword match and a time/distance filter) to compare the matcher with."""
-
 from __future__ import annotations
 
 import re

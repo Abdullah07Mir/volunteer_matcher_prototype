@@ -1,5 +1,3 @@
-"""Tests for the web form and the terminal output."""
-
 import unittest
 
 from helpers import CLEARANCE, CONCEPTS, OPPORTUNITIES, PROJECT, case, titles

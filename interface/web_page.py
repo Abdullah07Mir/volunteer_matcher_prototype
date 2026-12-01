@@ -1,5 +1,3 @@
-"""HTML for the web page. Layout is in templates/, and all user text is escaped."""
-
 from __future__ import annotations
 
 from html import escape

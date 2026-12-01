@@ -1,5 +1,3 @@
-"""Tests that bad input is caught with a clear message, and good input is not."""
-
 import unittest
 from dataclasses import replace
 

@@ -1,5 +1,3 @@
-"""Form values for the web page, and turning them into a Volunteer."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field

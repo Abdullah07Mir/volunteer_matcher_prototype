@@ -1,9 +1,3 @@
-"""Tests for reading a volunteer's own words into the form.
-
-The most important rule: anything the text does not say is left alone. The
-reader must never fill a gap with a guess.
-"""
-
 import unittest
 
 from helpers import CONCEPTS, OPPORTUNITIES, PROJECT, case, titles

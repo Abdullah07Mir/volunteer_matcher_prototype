@@ -1,5 +1,3 @@
-"""Plain text output for the terminal."""
-
 from __future__ import annotations
 
 import textwrap

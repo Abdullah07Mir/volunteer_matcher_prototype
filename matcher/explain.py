@@ -1,5 +1,3 @@
-"""Builds the explanation text for each role: one note for the volunteer, one for the coordinator."""
-
 from __future__ import annotations
 
 from .checks import miles

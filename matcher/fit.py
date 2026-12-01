@@ -1,5 +1,3 @@
-"""Scores how well a role matches the volunteer's interests. Requirements are in checks.py."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field

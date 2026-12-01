@@ -1,5 +1,3 @@
-"""Compares two results (e.g. Case A and Case B): what changed in the input, and which roles moved and why."""
-
 from __future__ import annotations
 
 from .explain import short_reason

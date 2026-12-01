@@ -1,5 +1,3 @@
-"""Shared set-up for the tests: the real data files and a few small helpers."""
-
 import sys
 from pathlib import Path
 

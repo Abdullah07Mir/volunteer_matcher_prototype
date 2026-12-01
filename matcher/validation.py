@@ -1,5 +1,3 @@
-"""Input checks. match() runs these first and reports every problem at once."""
-
 from __future__ import annotations
 
 from numbers import Number

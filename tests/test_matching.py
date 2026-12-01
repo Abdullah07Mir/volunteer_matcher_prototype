@@ -1,8 +1,3 @@
-"""Tests for the matching logic. Run from the project folder with:
-
-    python -m unittest discover tests
-"""
-
 import itertools
 import unittest
 from dataclasses import replace

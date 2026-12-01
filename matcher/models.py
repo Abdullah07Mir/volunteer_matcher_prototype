@@ -1,5 +1,3 @@
-"""Data classes for opportunities and volunteers, and loading them from JSON."""
-
 from __future__ import annotations
 
 import json

@@ -1,7 +1,3 @@
-"""Notes on how the input was entered. Each note knows which fields it explains,
-so it can be replaced when one of those fields is filled again.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
